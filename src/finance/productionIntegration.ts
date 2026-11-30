@@ -12,9 +12,20 @@ export function applyProduction(f: Finance, a: Action, actor: Actor): Finance {
   const p = f.production ?? initialProduction();
   const next = reduceProduction(p,a,productionPots(f));
   const additions: Entry[] = [];
-  const date = a.type === 'receive' ? a.receipt.date : today();
-  if(a.type === 'receive' || a.type === 'distribute') {
+  const date = a.type === 'receive' ? a.receipt.date : a.type==='withdraw'?a.date:today();
+  if(a.type === 'receive' || a.type === 'distribute' || a.type==='withdraw') {
     if(date>today() || f.closedMonths.some(m=>date.slice(0,7)<=m)) throw new Error('Use uma data de recebimento válida em um mês aberto.');
+  }
+  if(a.type==='withdraw') {
+    const w=next.withdrawals!.find(x=>x.id===a.id)!;
+    const legacy=(w.legacyParts??[]).reduce((sum,x)=>sum+x.cents,0);
+    const income=w.cents-legacy;
+    const source=`production:withdraw:${w.id}`;
+    if(f.entries.some(e=>e.source===source))throw new Error('Transferência já registrada.');
+    if((w.legacyParts??[]).some(x=>!f.entries.some(e=>e.id===`production:${x.receiptId}`&&!e.deleted&&e.kind==='income'&&e.cents===p.receipts.find(r=>r.id===x.receiptId)?.netCents)))throw new Error('Recebimento anterior não encontrado no extrato.');
+    if(legacy>Math.max(0,balances(f,date).buckets.free||0))throw new Error('O saldo sem distribuição não cobre o recebimento anterior.');
+    if(income) additions.push(entry({id:source+':income',kind:'income',incomeMode:'direct',allocations:{[w.potId]:income},description:'Recebimento · Produção Anne',cents:income,date,source,policy:[],createdBy:actor},[]));
+    if(legacy) additions.push(entry({id:source+':transfer',kind:'transfer',pot:'free',destination:w.potId,description:'Transferência · Produção Anne',cents:legacy,date,source,policy:[],createdBy:actor},[]));
   }
   if(a.type==='receive') {
     const r=a.receipt;

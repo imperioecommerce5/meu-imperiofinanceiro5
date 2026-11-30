@@ -1,4 +1,4 @@
-import { validateProduction, type Production } from "./production";
+import { localDate, validateProduction, type Production } from "./production";
 export type Actor = "voce" | "esposa";
 export type RecordActor = Actor | "sistema" | "anterior";
 export const actorName = (actor?: RecordActor) =>
@@ -85,13 +85,7 @@ export type Finance = {
   migrationNotes: string[];
 };
 export const uid = () => crypto.randomUUID();
-export const today = () =>
-  new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Sao_Paulo",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date());
+export const today = () => localDate();
 export const money = (cents: number) =>
   (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 export function parseMoney(value: string): number {
