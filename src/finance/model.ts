@@ -1,3 +1,4 @@
+import { validateProduction, type Production } from "./production";
 export type Actor = "voce" | "esposa";
 export type RecordActor = Actor | "sistema" | "anterior";
 export const actorName = (actor?: RecordActor) =>
@@ -70,6 +71,7 @@ export type Goal = {
 export type Rule = { id: string; text: string; pot: string };
 export type Finance = {
   version: 2;
+  production?: Production;
   revision: number;
   configured: boolean;
   pots: Pot[];
@@ -497,12 +499,11 @@ export function balances(f: Finance, through = today()) {
         e.date.slice(0, 7) <= month,
     )
     .reduce((s, e) => s + e.cents, 0);
-  // O "Livre para gastar" respeita a separação dos potes: contas pendentes
-  // só consomem o saldo sem distribuição (free), nunca o saldo de outro pote.
+  // Contas pendentes são informativas; só pagamentos alteram saldos.
   const spendablePots = f.pots
     .filter((p) => !p.reserve)
     .reduce((sum, p) => sum + Math.max(0, buckets[p.id] || 0), 0);
-  const unallocatedAvailable = Math.max(0, (buckets.free || 0) - pending);
+  const unallocatedAvailable = Math.max(0, buckets.free || 0);
 
   return {
     account,
@@ -683,7 +684,7 @@ export function migrate(raw: any): Finance {
         ...(original.migrationNotes || []),
         ...(!original.marketplace && marketplaceLegacyPot
           ? [
-              "Mercado Livre foi separado dos potes. O saldo e o histórico existentes foram preservados integralmente; o percentual anterior foi mantido e, nos próximos aportes, passa a ser calculado sobre o saldo após patrimônios e contas.",
+              "Mercado Livre foi separado dos potes. O saldo e o histórico existentes foram preservados integralmente; o percentual anterior foi mantido e, nos próximos aportes, passa a ser calculado sobre o saldo após patrimônios.",
             ]
           : []),
       ],
@@ -859,6 +860,7 @@ export function validateFinance(f: any): asserts f is Finance {
     throw new Error("Backup inválido ou incompatível.");
   validatePots(f.pots);
   validateMarketplace(f.marketplace, f.pots);
+  if(f.production !== undefined) validateProduction(f.production);
   if (
     f.closedMonths.some(
       (m: any) => typeof m !== "string" || !/^\d{4}-\d{2}$/.test(m),

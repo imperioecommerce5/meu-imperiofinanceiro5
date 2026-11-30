@@ -146,7 +146,7 @@ test("contas pendentes nunca consomem saldo de potes de uso", () => {
   const b = balances(f, "2026-10-06");
   assert.equal(b.buckets.family, 70000);
   assert.equal(b.pending, 30000);
-  assert.equal(b.free, 70000);
+  assert.equal(b.free, 90000);
 });
 test("mudar percentuais não altera aportes existentes; editar aporte mantém a política original", () => {
   const f = empty();

@@ -66,7 +66,7 @@ test("interface: navegação, aporte, exclusão e restauração com saldos atual
   try {
     assert.match(
       dom.window.document.body.textContent || "",
-      /Livre para gastar|LIVRE PARA GASTAR/,
+      /Saldo em conta|SALDO EM CONTA/,
     );
     assert.match(dom.window.document.body.textContent || "", /7\.552,60/);
     click(dom, "Registrar aporte");

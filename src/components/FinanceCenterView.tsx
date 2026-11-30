@@ -1,3 +1,6 @@
+import { ProductionPanel } from "../finance/ProductionPanel";
+import { initialProduction } from "../finance/production";
+import { applyProduction, productionPots, isProductionEntry } from "../finance/productionIntegration";
 import { Fragment, type CSSProperties } from "react";
 import { FamilyProfile } from "../finance/FamilyProfile";
 import { familyEvolution } from "../finance/evolution";
@@ -61,7 +64,6 @@ import {
   allocate,
   allocateContribution,
   directIncomeAllocations,
-  pendingCommitmentsForMonth,
   potAllocationBase,
   validatePots,
   closeMonth,
@@ -80,7 +82,7 @@ import {
 import "../finance/finance.css";
 import "../finance/dashboard-v5-2.css";
 type View =
-  "home" | "ledger" | "pots" | "bills" | "goals" | "settings" | "profile";
+  "home" | "ledger" | "pots" | "bills" | "goals" | "settings" | "profile" | "production";
 const navViews: Exclude<View, "profile">[] = [
   "home",
   "ledger",
@@ -88,6 +90,7 @@ const navViews: Exclude<View, "profile">[] = [
   "bills",
   "goals",
   "settings",
+  "production",
 ];
 type Modal =
   | {
@@ -115,6 +118,7 @@ const labels = {
   goals: "Metas",
   settings: "Configurações",
   profile: "Meu perfil",
+  production: "Minha Produção",
 };
 const icons = {
   home: Home,
@@ -124,6 +128,7 @@ const icons = {
   goals: Target,
   settings: Settings,
   profile: User,
+  production: Activity,
 };
 const kindNames = {
   income: "Entrada",
@@ -435,7 +440,7 @@ export default function FinanceCenterView({
         )}
       </main>
     );
-  const unallocated = Math.max(0, (b.buckets.free || 0) - b.pending);
+  const unallocated = Math.max(0, b.buckets.free || 0);
   const pots = f.pots.filter((p) => p.active);
   const potName = (id: string) =>
     id === "free"
@@ -482,6 +487,7 @@ export default function FinanceCenterView({
         b.recordedAt.localeCompare(a.recordedAt),
     );
   async function softDelete(e: Entry) {
+    if (isProductionEntry(e)) { setLocalError("Recebimento vinculado à Minha Produção."); return; }
     if (f.closedMonths.some((m) => e.date.slice(0, 7) <= m)) {
       setLocalError("Reabra o mês antes de excluir este lançamento.");
       return;
@@ -523,6 +529,7 @@ export default function FinanceCenterView({
     setUndo(null);
   }
   async function pay(e: Entry) {
+    if(f.pots.some(p=>p.id===e.pot && p.reserve)) {setLocalError("Patrimônios protegidos não podem pagar contas comuns.");return;}
     if (f.closedMonths.some((m) => e.date.slice(0, 7) <= m)) {
       setLocalError("Reabra o mês para registrar o pagamento.");
       return;
@@ -577,7 +584,7 @@ export default function FinanceCenterView({
     }
     if (
       !window.confirm(
-        `Distribuir ${cash(unallocated)} entre os potes de uso conforme as proporções atuais? O valor reservado para contas não será utilizado.`,
+        `Distribuir ${cash(unallocated)} entre os potes de uso conforme as proporções atuais? As contas pendentes continuam visíveis e não bloqueiam o saldo.`,
       )
     )
       return;
@@ -680,6 +687,7 @@ export default function FinanceCenterView({
                       <Check size={15} /> Marcar como pago
                     </button>
                   )}
+                  {isProductionEntry(e) ? <small>Vinculado à Minha Produção · lançamento protegido</small> : <>
                   <button className="secondary" onClick={() => open({ type: "entry", kind: e.kind, existing: e })}>
                     <Pencil size={15} /> Editar
                   </button>
@@ -691,7 +699,7 @@ export default function FinanceCenterView({
                   </button>
                   <button className="secondary danger-action" onClick={() => softDelete(e)}>
                     <Trash2 size={15} /> Excluir
-                  </button>
+                  </button></>}
                 </>
               )}
             </div>
@@ -878,17 +886,17 @@ export default function FinanceCenterView({
               <section className="home-v52-balances" aria-label="Resumo de saldos">
                 <div className="home-v52-balance available">
                   <div className="home-v52-balance-title">
-                    <span>Livre para gastar</span><PotSymbol symbol="wallet" />
+                    <span>Saldo em conta</span><PotSymbol symbol="wallet" />
                   </div>
-                  <AnimatedMoney cents={b.free} hidden={hidden} tag="strong" />
-                  <small>Disponível agora</small>
+                  <AnimatedMoney cents={b.account} hidden={hidden} tag="strong" />
+                  <small>Dinheiro registrado em conta</small>
                 </div>
                 <div className="home-v52-balance account">
                   <div className="home-v52-balance-title">
-                    <span>Saldo em conta</span><PotSymbol symbol="investment" />
+                    <span>Contas a pagar</span><PotSymbol symbol="debts" />
                   </div>
-                  <AnimatedMoney cents={b.account} hidden={hidden} tag="strong" />
-                  <small>Saldo registrado</small>
+                  <AnimatedMoney cents={pending.reduce((sum,e)=>sum+e.cents,0)} hidden={hidden} tag="strong" />
+                  <small>{pending.length} pendentes · sem bloqueio</small>
                 </div>
               </section>
               <section className="home-v52-patrimonies" aria-label="Patrimônios protegidos">
@@ -929,7 +937,7 @@ export default function FinanceCenterView({
                   <span className="home-v52-marketplace-copy">
                     <strong>Mercado Livre</strong>
                     <small>{f.marketplace.active
-                      ? `${f.marketplace.percent}% da sobra após patrimônios e contas`
+                      ? `${f.marketplace.percent}% da sobra após patrimônios`
                       : "Separação automática pausada"}</small>
                   </span>
                   <span className="home-v52-marketplace-value">
@@ -939,9 +947,9 @@ export default function FinanceCenterView({
                   <ChevronRight size={16} aria-hidden="true" />
                 </button>
               </section>
-              {b.free < 0 && (
+              {b.account - b.reserved < pending.reduce((sum,e)=>sum+e.cents,0) && pending.length > 0 && (
                 <div className="notice danger">
-                  As reservas e contas pendentes superam o saldo em conta.
+                  Atenção: o saldo fora das reservas pode não cobrir todas as contas.
                   Revise os compromissos antes de gastar.
                 </div>
               )}
@@ -1236,7 +1244,7 @@ export default function FinanceCenterView({
                   <strong>Mercado Livre</strong>
                   <p>
                     {f.marketplace.active
-                      ? `${f.marketplace.percent}% do saldo após patrimônios e contas é separado automaticamente.`
+                      ? `${f.marketplace.percent}% do saldo após patrimônios é separado automaticamente.`
                       : "Separação automática pausada."}
                   </p>
                 </span>
@@ -1307,6 +1315,7 @@ export default function FinanceCenterView({
               )}
             </>
           )}
+          {view === "production" && <ProductionPanel state={f.production ?? initialProduction()} pots={productionPots(f)} canManage={actor === "esposa" && f.configured} hidden={hidden} commit={async (action)=>{await save(current=>applyProduction(current,action,actor));}} />}
           {view === "bills" && (
             <>
               <div className="toolbar">
@@ -1318,6 +1327,7 @@ export default function FinanceCenterView({
                 </button>
               </div>
               <section className="panel">
+                <div className="simple-row"><div><strong>Saldo previsto após pagamentos</strong><small>Informativo · inclui reservas no saldo em conta; não bloqueia dinheiro.</small></div><AnimatedMoney cents={b.account-pending.reduce((sum,e)=>sum+e.cents,0)} hidden={hidden} tag="strong" /></div>
                 <header className="section-heading">
                   <h2>Pagamentos pendentes</h2>
                   <span className="muted">
@@ -1808,8 +1818,8 @@ export default function FinanceCenterView({
                   Aporte aumenta o saldo em conta. Gasto pago diminui o saldo.
                   Reserva e transferência entre potes não retiram dinheiro da
                   conta. A reserva Mercado Livre também fica fora do valor livre
-                  para gastar. Contas pendentes até o mês atual reduzem o valor
-                  livre para gastar. Aportes futuros aparecem no extrato, mas só
+                  para gastar. Contas pendentes são informativas e não bloqueiam
+                  o saldo. Aportes futuros aparecem no extrato, mas só
                   entram nos saldos na data informada.
                 </p>
                 <p className="muted">
@@ -1829,9 +1839,9 @@ export default function FinanceCenterView({
           })}
           <button type="button" className="nav-new-movement" aria-label="Nova movimentação" disabled={saving || !f.configured} onClick={() => open({type:"entry",kind:"expense"})}><span className="nav-new-circle"><Plus size={23}/></span><span>Adicionar</span></button>
           <button className={view === "ledger" ? "active" : ""} onClick={() => {setView("ledger");setMenuOpen(false);}} aria-current={view === "ledger" ? "page" : undefined}><List size={19}/><span>Extrato</span></button>
-          <button className={menuOpen || (["bills","goals","settings","profile"] as View[]).includes(view) ? "active" : ""} onClick={() => setMenuOpen(v => !v)} aria-expanded={menuOpen} aria-controls="finance-more-menu" aria-label="Abrir menu"><MenuIcon size={19}/><span>Menu</span></button>
+          <button className={menuOpen || (["bills","goals","settings","profile","production"] as View[]).includes(view) ? "active" : ""} onClick={() => setMenuOpen(v => !v)} aria-expanded={menuOpen} aria-controls="finance-more-menu" aria-label="Abrir menu"><MenuIcon size={19}/><span>Menu</span></button>
         </nav>
-        {menuOpen && <div id="finance-more-menu" className="finance-v5-menu" role="menu" aria-label="Outras seções">{(["profile","bills","goals","settings"] as View[]).map(v=>{const Icon=icons[v];return <button role="menuitem" key={v} onClick={()=>{setView(v);setMenuOpen(false);}}><Icon size={19}/>{v === "settings" ? "Ajustes" : v === "profile" ? "Meu Perfil" : labels[v]}</button>})}</div>}
+        {menuOpen && <div id="finance-more-menu" className="finance-v5-menu" role="menu" aria-label="Outras seções">{(["profile","production","bills","goals","settings"] as View[]).map(v=>{const Icon=icons[v];return <button role="menuitem" key={v} onClick={()=>{setView(v);setMenuOpen(false);}}><Icon size={19}/>{v === "settings" ? "Ajustes" : v === "profile" ? "Meu Perfil" : labels[v]}</button>})}</div>}
       </div>
       {patrimonyDetail && (
         <ModalShell
@@ -2261,13 +2271,13 @@ function MarketplaceDialog({
           const parts = allocateContribution(
             amount,
             f.pots,
-            pendingCommitmentsForMonth(f, date),
+            0,
           );
           additions = Object.entries(parts).flatMap(([dest, cents]) => {
             if (cents <= 0) return [];
             const targetName =
               dest === "free"
-                ? "Contas + saldo livre"
+                ? "Saldo livre"
                 : f.pots.find((p) => p.id === dest)?.name || "Planejamento";
             return [
               entry(
@@ -2349,8 +2359,7 @@ function MarketplaceDialog({
             <div>
               <h3>Percentual automático</h3>
               <p>
-                É calculado sobre o saldo que restou depois dos patrimônios e
-                das contas. Não entra no limite de 100% dos potes.
+                É calculado sobre o saldo que restou depois dos patrimônios. Não entra no limite de 100% dos potes.
               </p>
             </div>
           </div>
@@ -2666,14 +2675,12 @@ function FinanceModal({
       preview = allocateContribution(
         parseMoney(value),
         existingPolicy,
-        pendingCommitmentsForMonth(f, date),
+        0,
       );
     }
     if (modal.type === "setup" && value.trim()) {
       const amount = parseMoney(value);
-      const commitments = setupBills
-        .filter((r) => r.start.slice(0, 7) <= date.slice(0, 7))
-        .reduce((sum, r) => sum + r.cents, 0);
+      const commitments = 0;
       const withoutMarketplace = allocateContribution(amount, setupPots, 0);
       const grossAllocated = setupPots
         .filter((p) => p.active && potAllocationBase(p) === "gross")
@@ -2800,20 +2807,16 @@ function FinanceModal({
           const grossAllocated = setupPots
             .filter((p) => p.active && potAllocationBase(p) === "gross")
             .reduce((sum, p) => sum + (baseAllocation[p.id] || 0), 0);
-          if (setupMonthlyCommitment > Math.max(0, amount - grossAllocated))
-            throw new Error(
-              `O aporte não cobre os patrimônios e as contas deste período. Faltam ${cash(setupMonthlyCommitment - Math.max(0, amount - grossAllocated))}.`,
-            );
           const firstMarketplaceCents = parseOptionalMoney(
             setupMarketplaceInitial,
           );
           const marketplaceLimit = Math.max(
             0,
-            amount - grossAllocated - setupMonthlyCommitment,
+            amount - grossAllocated,
           );
           if (firstMarketplaceCents > marketplaceLimit)
             throw new Error(
-              `Depois de patrimônios e contas, há ${cash(marketplaceLimit)} disponível para o Mercado Livre.`,
+              `Depois dos patrimônios, há ${cash(marketplaceLimit)} disponível para o Mercado Livre.`,
             );
           let next: Finance = {
             ...f,
@@ -2823,7 +2826,7 @@ function FinanceModal({
             recurrences: [...f.recurrences, ...setupBills],
           };
           next = generateRecurring(next);
-          const commitments = pendingCommitmentsForMonth(next, date);
+          const commitments = 0;
           const firstPolicy: Pot[] = [
             ...structuredClone(setupPots),
             ...(firstMarketplaceCents > 0
@@ -2869,6 +2872,7 @@ function FinanceModal({
         ? parseMoney(value)
         : 0;
       if (modal.type === "entry") {
+        if (old?.id && isProductionEntry(old)) throw new Error("Lançamento vinculado à Minha Produção.");
         if (
           f.closedMonths.some((m) => date.slice(0, 7) <= m) ||
           (old?.id && f.closedMonths.some((m) => old.date.slice(0, 7) <= m))
@@ -2903,12 +2907,12 @@ function FinanceModal({
           f.pots,
         );
         if (modal.kind === "income") {
-          candidate.allocations = movementMode === "direct"
+          candidate.allocations = old?.id && old.cents === amount && (old.incomeMode || "distributed") === movementMode && (movementMode !== "direct" || old.destination === directDest) ? old.allocations : movementMode === "direct"
             ? directIncomeAllocations(amount, directDest, f)
             : allocateContribution(
                 amount,
                 existingPolicy,
-                pendingCommitmentsForMonth(f, date),
+                0,
               );
         }
         const duplicates = f.entries.some(
@@ -2949,16 +2953,12 @@ function FinanceModal({
           );
           const available =
             pot === "free"
-              ? Math.max(
-                  0,
-                  (transferBalances.buckets.free || 0) -
-                    transferBalances.pending,
-                )
+              ? Math.max(0, transferBalances.buckets.free || 0)
               : transferBalances.buckets[pot] || 0;
           if (available < amount)
             throw new Error(
               pot === "free"
-                ? `Há apenas ${cash(available)} de saldo realmente livre. O valor reservado para contas não pode ser transferido.`
+                ? `Há apenas ${cash(available)} de saldo realmente livre. Confira o saldo sem distribuição.`
                 : "O saldo do pote de origem na data escolhida não cobre a transferência.",
             );
         }
@@ -3285,8 +3285,7 @@ function FinanceModal({
                   <div>
                     <h3>Agora informe o aporte inicial</h3>
                     <p>
-                      É o valor bruto disponível hoje. O app separa patrimônios
-                      e contas; depois você define manualmente quanto vai para o
+                      É o valor bruto disponível hoje. O app separa patrimônios; as contas não bloqueiam o saldo. Depois você define manualmente quanto vai para o
                       Mercado Livre.
                     </p>
                   </div>
@@ -3347,7 +3346,7 @@ function FinanceModal({
                   </div>
                   <div>
                     <small>
-                      Outros potes · depois das contas e do Mercado Livre
+                      Outros potes · depois dos patrimônios e do Mercado Livre
                     </small>
                     <strong>{setupRemainderPct}%</strong>
                   </div>
@@ -3458,7 +3457,7 @@ function FinanceModal({
                       <small>
                         {potAllocationBase(selectedSetupPot) === "gross"
                           ? "Calculado sobre o aporte bruto"
-                          : "Calculado depois de contas, patrimônios e Mercado Livre"}
+                          : "Calculado depois de patrimônios e Mercado Livre"}
                       </small>
                       <strong>
                         {selectedSetupPot.id === "patrimonio_manuela"
@@ -3583,7 +3582,7 @@ function FinanceModal({
                               ? "Mercado Livre"
                               : setupTargets.find((x) => x.id === id)?.name ||
                                 (id === "free"
-                                  ? "Contas + saldo não alocado"
+                                  ? "Saldo não alocado"
                                   : "Sem distribuição")}
                           </span>
                           <b>{cash(amount)}</b>

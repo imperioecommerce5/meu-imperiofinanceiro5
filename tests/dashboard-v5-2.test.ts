@@ -9,9 +9,10 @@ const css = fs.readFileSync(path.join(root, "src/finance/dashboard-v5-2.css"), "
 const home = view.slice(view.indexOf('{view === "home" && ('), view.indexOf('{view === "ledger" && ('));
 const ledger = view.slice(view.indexOf('{view === "ledger" && ('), view.indexOf('{view === "pots" && ('));
 
-test("V5.2: home compacto mantém os dois saldos e patrimônios lado a lado", () => {
+test("V5.2: home compacto mantém saldo e contas a pagar e patrimônios lado a lado", () => {
   assert.match(home, /home-v52-balances/);
-  assert.match(home, /cents={b\.free}/);
+  assert.match(home, /Contas a pagar/);
+  assert.match(home, /pending\.reduce/);
   assert.match(home, /cents={b\.account}/);
   assert.match(home, /home-v52-patrimony-grid/);
   assert.match(home, /nosso_patrimonio.*patrimonio_manuela/);
