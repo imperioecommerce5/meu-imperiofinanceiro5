@@ -40,7 +40,7 @@ import {
   PiggyBank,
   TrendingUp,
   TrendingDown,
-  Activity,
+  Camera,
   Sparkles,
   User,
   Menu as MenuIcon,
@@ -118,7 +118,7 @@ const labels = {
   goals: "Metas",
   settings: "Configurações",
   profile: "Meu perfil",
-  production: "Minha Produção",
+  production: "Gestão de Capturas",
 };
 const icons = {
   home: Home,
@@ -128,7 +128,7 @@ const icons = {
   goals: Target,
   settings: Settings,
   profile: User,
-  production: Activity,
+  production: Camera,
 };
 const kindNames = {
   income: "Entrada",
@@ -487,7 +487,7 @@ export default function FinanceCenterView({
         b.recordedAt.localeCompare(a.recordedAt),
     );
   async function softDelete(e: Entry) {
-    if (isProductionEntry(e)) { setLocalError("Recebimento vinculado à Minha Produção."); return; }
+    if (isProductionEntry(e)) { setLocalError("Recebimento vinculado à Gestão de Capturas."); return; }
     if (f.closedMonths.some((m) => e.date.slice(0, 7) <= m)) {
       setLocalError("Reabra o mês antes de excluir este lançamento.");
       return;
@@ -687,7 +687,7 @@ export default function FinanceCenterView({
                       <Check size={15} /> Marcar como pago
                     </button>
                   )}
-                  {isProductionEntry(e) ? <small>Vinculado à Minha Produção · lançamento protegido</small> : <>
+                  {isProductionEntry(e) ? <small>Vinculado à Gestão de Capturas · lançamento protegido</small> : <>
                   <button className="secondary" onClick={() => open({ type: "entry", kind: e.kind, existing: e })}>
                     <Pencil size={15} /> Editar
                   </button>
@@ -820,7 +820,7 @@ export default function FinanceCenterView({
                             : "Seu planejamento funciona do seu jeito."}
               </p>
             </div>
-            {view !== "profile" && (
+            {view !== "profile" && view !== "production" && (
               <div className="heading-actions">
                 <button
                   className="secondary"
@@ -2872,7 +2872,7 @@ function FinanceModal({
         ? parseMoney(value)
         : 0;
       if (modal.type === "entry") {
-        if (old?.id && isProductionEntry(old)) throw new Error("Lançamento vinculado à Minha Produção.");
+        if (old?.id && isProductionEntry(old)) throw new Error("Lançamento vinculado à Gestão de Capturas.");
         if (
           f.closedMonths.some((m) => date.slice(0, 7) <= m) ||
           (old?.id && f.closedMonths.some((m) => old.date.slice(0, 7) <= m))
