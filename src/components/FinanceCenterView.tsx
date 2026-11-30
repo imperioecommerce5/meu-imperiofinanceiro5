@@ -1,3 +1,5 @@
+import { appearances, getAppearance, readAppearance, saveAppearance, alternateAppearance, type AppearanceId } from "../finance/appearance";
+import "../finance/appearance.css";
 import { ProductionPanel } from "../finance/ProductionPanel";
 import { initialProduction } from "../finance/production";
 import { applyProduction, productionPots, isProductionEntry } from "../finance/productionIntegration";
@@ -299,9 +301,13 @@ export default function FinanceCenterView({
     [showDeleted, setShowDeleted] = useState(false),
     [hidden, setHidden] = useState(false),
     [surplusDismissed, setSurplusDismissed] = useState(false);
-  const [dark, setDark] = useState(
-    () => storage.getItem("imperio_visual") !== "light",
-  );
+  const [appearance, setAppearance] = useState<AppearanceId>(() => readAppearance(storage, actor));
+  const activeAppearance = getAppearance(appearance)!;
+  const dark = activeAppearance.dark;
+  function chooseAppearance(id: AppearanceId) {
+    saveAppearance(storage, actor, id);
+    setAppearance(id);
+  }
   const [menuOpen, setMenuOpen] = useState(false);
   const [patrimonyDetail, setPatrimonyDetail] = useState<string | null>(null);
   const [potDetail, setPotDetail] = useState<string | null>(null);
@@ -317,15 +323,17 @@ export default function FinanceCenterView({
   } | null>(null);
   const setupPrompted = useRef(false);
   useEffect(() => {
-    const color = dark ? "#10171a" : "#f5f6f3";
+    const color = activeAppearance.bg;
     document
       .querySelector('meta[name="theme-color"]')
       ?.setAttribute("content", color);
     document
       .querySelector('meta[name="apple-mobile-web-app-status-bar-style"]')
       ?.setAttribute("content", dark ? "black-translucent" : "default");
+    const previous = document.body.style.backgroundColor;
     document.body.style.backgroundColor = color;
-  }, [dark]);
+    return () => { document.body.style.backgroundColor = previous; };
+  }, [dark, activeAppearance.bg]);
   const [actorFilter, setActorFilter] = useState("all");
   const [undo, setUndo] = useState<Entry | null>(null);
   const b = useMemo(() => (f ? balances(f) : null), [f]);
@@ -422,8 +430,8 @@ export default function FinanceCenterView({
     return () => clearTimeout(t);
   }, [toast]);
   function toggleTheme() {
-    setDark(!dark);
-    storage.setItem("imperio_visual", dark ? "light" : "dark");
+    saveAppearance(storage, actor, appearance);
+    chooseAppearance(alternateAppearance(storage, actor, appearance));
   }
   if (!f || !b)
     return (
@@ -709,7 +717,7 @@ export default function FinanceCenterView({
     );
   }
   return (
-    <div className={`finance-app ${dark ? "dark" : ""}`}>
+    <div className={`finance-app ${dark ? "dark" : ""}`} data-appearance={appearance}>
       <aside className="sidebar">
         <span className="wordmark">
           IMPÉRIO<span>FINANCEIRO</span>
@@ -1558,6 +1566,15 @@ export default function FinanceCenterView({
                 <button className="secondary" onClick={onLogout}>
                   <LogOut size={17} /> Trocar perfil ou sair
                 </button>
+              </section>
+              <section className="panel appearance-panel" aria-labelledby="appearance-title">
+                <div className="appearance-heading"><div><p className="eyebrow">PERSONALIZAÇÃO</p><h2 id="appearance-title">Aparência</h2><p className="muted">Escolha seu tema. A preferência é salva para {actorName(actor)} neste dispositivo.</p></div>{dark ? <Moon size={22}/> : <Sun size={22}/>}</div>
+                <div className="appearance-options" role="group" aria-label="Temas do aplicativo">
+                  {appearances.map(t => <button key={t.id} type="button" className="appearance-option" aria-pressed={appearance === t.id} onClick={() => chooseAppearance(t.id)}>
+                    <span className="appearance-preview" aria-hidden="true" style={{background:t.bg,color:t.accent,borderColor:t.accent}}><span className="appearance-preview-top"><Crown size={12}/><i/></span><span className="appearance-preview-card" style={{background:t.surface}}><i style={{background:t.accent}}/><i style={{background:t.accent,opacity:.45}}/></span><span className="appearance-preview-bottom" style={{background:t.surface}}><i/><i style={{background:t.accent}}/><i/></span></span>
+                    <span className="appearance-description"><b>{t.name}</b><small>{t.description}</small></span><span className="appearance-check" aria-hidden="true">{appearance===t.id && <Check size={15}/>}</span>
+                  </button>)}
+                </div>
               </section>
               <section className="panel">
                 <h2>Fechamento mensal</h2>
