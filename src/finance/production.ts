@@ -1,4 +1,7 @@
 import { cents, safeSum } from './finance-overview';
+export const CAPTURE_ACTIVITIES = [
+ 'Alimentar o pet', 'Dobrar e pendurar roupas', 'Guardar brinquedos', 'Guardar mantimentos', 'Guardar roupas', 'Guardar utensílios da cozinha', 'Limpar a cozinha', 'Quarto limpo e organizado', 'Recolher o lixo', 'Regar plantas', 'Varrer a varanda',
+] as const;
 export type Status = 'submitted' | 'approved' | 'rejected' | 'received';
 export type Activity = { id:string; date:string; platform:string; title:string; seconds:number; expectedCents:number|null; status:Status; receiptId?:string };
 export type Allocation = { potId:string; cents:number };
@@ -13,6 +16,7 @@ export type Action =
  | {type:'platform'; name:string}
  | {type:'weights'; weights:Record<string,number>}
  | {type:'activity'; activity:Activity}
+ | {type:'approve'; id:string; cents:number}
  | {type:'status'; id:string; status:'submitted'|'approved'|'rejected'}
  | {type:'timer'; timer:Timer|null}
  | {type:'finishTimer'; activity:Activity}
@@ -63,12 +67,13 @@ export function reduceProduction(p:Production, a:Action, pots:Pot[]):Production 
   case 'weekly': if(a.minutes.length!==7)throw new Error('Informe os sete dias.'); return {...p,weeklyMinutes:a.minutes.map((n,i)=>i===0||i===6?0:minutes(n))};
   case 'weights': {const list=Object.entries(a.weights).map(([potId,bps])=>({potId,bps})); if(list.some(w=>!pots.some(p=>p.id===w.potId)))throw new Error('Pote inválido.'); split(10000,list); return {...p,weights:a.weights};}
   case 'platform': {const name=a.name.trim(); if(!name||name.length>100)throw new Error('Plataforma inválida.'); if(p.platforms.some(x=>x.toLowerCase()===name.toLowerCase()))return p; return {...p,platforms:[...p.platforms,name]};}
-  case 'activity': case 'finishTimer': {validateActivity(a.activity); if(p.activities.some(x=>x.id===a.activity.id))throw new Error('Atividade já registrada.'); if(a.type==='finishTimer'&&!p.timer)throw new Error('Cronômetro já encerrado.'); return {...p,activities:[...p.activities,a.activity],timer:a.type==='finishTimer'?null:p.timer};}
-  case 'carry': {if(isWeekend(a.date)||a.date>localDate())throw new Error('Escolha um dia útil até hoje.');if(a.enabled&&(!daily(p,a.date).deficitSeconds||p.timer?.date===a.date))throw new Error('Finalize o cronômetro e confira as horas restantes.');const carryDays={...p.carryDays};if(a.enabled)carryDays[a.date]=true;else delete carryDays[a.date];return {...p,carryDays};}
+  case 'activity': case 'finishTimer': {validateActivity(a.activity); if(p.activities.some(x=>x.id===a.activity.id))throw new Error('Atividade já registrada.'); if(a.type==='finishTimer'&&!p.timer)throw new Error('Cronômetro já encerrado.'); return {...p,activities:[...p.activities,a.activity],timer:null};}
+  case 'carry': {if(isWeekend(a.date)||a.date>localDate())throw new Error('Escolha um dia útil até hoje.');if(a.enabled&&!daily(p,a.date).deficitSeconds)throw new Error('Não há horas restantes para compensar.');const carryDays={...p.carryDays};if(a.enabled)carryDays[a.date]=true;else delete carryDays[a.date];return {...p,carryDays,timer:null};}
   case 'deleteActivity': {const x=p.activities.find(x=>x.id===a.id);if(!x||x.status==='received'||paidFor(p,a.id)>0)throw new Error('Atividade vinculada a recebimento não pode ser excluída.');return {...p,activities:p.activities.filter(x=>x.id!==a.id)};}
   case 'activityValue': {const x=p.activities.find(x=>x.id===a.id);if(!x||x.status==='received'||paidFor(p,a.id)>0)throw new Error('Valor já vinculado a recebimento.');cents(a.cents);return {...p,activities:p.activities.map(x=>x.id===a.id?{...x,expectedCents:a.cents}:x)};}
   case 'withdraw': return {...p,withdrawals:[...(p.withdrawals??[]),planWithdrawal(p,a,pots)]};
-  case 'status': {const activity=p.activities.find(x=>x.id===a.id); if(!activity||activity.status==='received'||paidFor(p,a.id)>0)throw new Error('Atividade não editável.'); return {...p,activities:p.activities.map(x=>x.id===a.id?{...x,status:a.status}:x)};}
+  case 'approve': {const activity=p.activities.find(x=>x.id===a.id); if(!activity||activity.status==='received'||paidFor(p,a.id)>0)throw new Error('Atividade não editável.'); if(!cents(a.cents))throw new Error('Informe um valor aprovado maior que zero.'); return {...p,activities:p.activities.map(x=>x.id===a.id?{...x,status:'approved',expectedCents:a.cents}:x)};}
+  case 'status': {const activity=p.activities.find(x=>x.id===a.id); if(!activity||activity.status==='received'||paidFor(p,a.id)>0)throw new Error('Atividade não editável.'); if(a.status==='approved'&&!activity.expectedCents)throw new Error('Informe o valor da aprovação.'); return {...p,activities:p.activities.map(x=>x.id===a.id?{...x,status:a.status}:x)};}
   case 'timer': {const t=a.timer; if(t&&(!t.platform.trim()||!t.title.trim()||!Number.isSafeInteger(t.elapsedSeconds)||t.elapsedSeconds<0||t.elapsedSeconds>86400||(t.startedAt!==null&&(!Number.isSafeInteger(t.startedAt)||t.startedAt<0))))throw new Error('Cronômetro inválido.'); if(t)validDate(t.date); return {...p,timer:t};}
   case 'receive': {const r=a.receipt; validDate(r.date); if(!r.id||!cents(r.netCents)||!r.activityIds.length||new Set(r.activityIds).size!==r.activityIds.length||p.receipts.some(x=>x.id===r.id))throw new Error('Recebimento inválido ou duplicado.'); if(r.activityIds.some(id=>!p.activities.some(x=>x.id===id&&x.status==='approved'&&paidFor(p,id)===0)))throw new Error('Selecione somente atividades aprovadas e ainda não recebidas.'); if(r.distributed)validateAllocations(r.allocations,r.netCents,pots); else if(r.allocations.length)throw new Error('Distribuição inconsistente.'); return {...p,receipts:[...p.receipts,r],activities:p.activities.map(x=>r.activityIds.includes(x.id)?{...x,status:'received',receiptId:r.id}:x)};}
   case 'distribute': {const r=p.receipts.find(x=>x.id===a.receiptId); if(!r||r.distributed||legacyRemaining(p,r)!==r.netCents)throw new Error('Recebimento já distribuído ou inexistente.'); validateAllocations(a.allocations,r.netCents,pots); return {...p,receipts:p.receipts.map(x=>x.id===r.id?{...x,allocations:a.allocations,distributed:true}:x)};}
