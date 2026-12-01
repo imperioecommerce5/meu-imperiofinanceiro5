@@ -1,5 +1,5 @@
 import { type Finance, type Actor, type Entry, balances, entry, today, MARKETPLACE_ID } from './model';
-import { type Action, initialProduction, reduceProduction, activeWithdrawals, validateProduction } from './production';
+import { type Action, initialProduction, reduceProduction, activeWithdrawals, activeConfirmation, validateProduction } from './production';
 export const productionPots = (f: Finance) => [
   {id:'free',name:'Saldo sem distribuição'},
   ...f.pots.filter(p=>p.active).map(({id,name})=>({id,name})),
@@ -10,6 +10,27 @@ export function applyProduction(f: Finance, a: Action, actor: Actor): Finance {
   if(actor !== 'esposa') throw new Error('Somente Anne pode gerenciar a produção.');
   if(!f.configured) throw new Error('Conclua o planejamento financeiro primeiro.');
   const p = f.production ?? initialProduction();
+  // Delete one capture and all exclusively linked financial records in one state commit.
+  // Never remove a shared transfer or a grouped legacy receipt without explicit user action.
+  if(a.type==='deleteActivity') {
+    const activity=p.activities.find(x=>x.id===a.id);
+    if(!activity)throw new Error('Captura inexistente ou já excluída.');
+    const legacy=activity.receiptId?p.receipts.find(r=>r.id===activity.receiptId&&!r.reversedOn):undefined;
+    if(legacy&&legacy.activityIds.length!==1)throw new Error('Esta captura faz parte de um recebimento antigo agrupado. Não é possível excluir apenas uma captura sem afetar as demais.');
+    const linked=activeWithdrawals(p).filter(w=>w.parts.some(x=>x.activityId===a.id)||(legacy&&(w.legacyParts??[]).some(x=>x.receiptId===legacy.id)));
+    if(linked.some(w=>w.parts.some(x=>x.activityId!==a.id)||(w.legacyParts??[]).some(x=>x.receiptId!==legacy?.id)))throw new Error('Esta captura tem uma transferência compartilhada com outras capturas. Exclua a transferência no histórico antes de excluir a captura.');
+    let result=f;
+    // Delete newest confirmed withdrawals first. Old implicit payments require removing
+    // their later confirmation before deleting the original withdrawal.
+    for(const w of linked.filter(w=>w.confirmed).slice().sort((x,y)=>y.date.localeCompare(x.date)))result=applyProduction(result,{type:'reverseWithdrawal',id:w.id,date:today()},actor);
+    const confirmation=activeConfirmation(result.production??p,a.id);
+    if(confirmation)result=applyProduction(result,{type:'reverseReceipt',id:confirmation.id,date:today()},actor);
+    for(const w of linked.filter(w=>!w.confirmed).slice().sort((x,y)=>y.date.localeCompare(x.date)))result=applyProduction(result,{type:'reverseWithdrawal',id:w.id,date:today()},actor);
+    if(legacy)result=applyProduction(result,{type:'reverseLegacyReceipt',id:legacy.id,date:today()},actor);
+    const production=reduceProduction(result.production??p,a,productionPots(result));
+    validateProduction(production);
+    return {...result,production};
+  }
   const next = reduceProduction(p,a,productionPots(f));
   const additions: Entry[] = [];
   const date = a.type === 'receive' ? a.receipt.date : a.type==='withdraw'?a.date:today();
@@ -26,14 +47,14 @@ export function applyProduction(f: Finance, a: Action, actor: Actor): Finance {
       const expected=(income?1:0)+(legacy?1:0);
       if(linked.length!==expected||(income&&!linked.some(e=>e.id===source+':income'&&e.kind==='income'&&e.cents===income&&e.allocations[withdrawal.potId]===income))||(legacy&&!linked.some(e=>e.id===source+':transfer'&&e.kind==='transfer'&&e.cents===legacy&&e.pot==='free'&&e.destination===withdrawal.potId)))throw new Error('Movimentação vinculada inconsistente.');
     }else if(!linked.some(e=>e.id===source&&e.kind==='income'&&e.cents===receipt!.netCents))throw new Error('Recebimento original não encontrado.');
-    if(linked.some(e=>f.closedMonths.some(m=>e.date.slice(0,7)<=m)))throw new Error('Reabra o mês financeiro da movimentação antes de estornar.');
+    if(linked.some(e=>f.closedMonths.some(m=>e.date.slice(0,7)<=m)))throw new Error('Reabra o mês financeiro da movimentação antes de excluir.');
     const ids=new Set(linked.map(e=>e.id));
     const result={...f,production:next,entries:f.entries.map(e=>ids.has(e.id)?{...e,deleted:true,updatedAt:new Date().toISOString(),updatedBy:actor}:e)};
     // No reversal may make the account or an affected bucket more negative at any subsequent posted date.
     const first=linked.map(e=>e.date).sort()[0];
     const dates=[...new Set([first,today(),...f.entries.filter(e=>!e.deleted&&e.status==='paid'&&e.date>=first&&e.date<=today()).map(e=>e.date)])];
     for(const day of dates){const before=balances(f,day),after=balances(result,day);
-      if(after.account<Math.min(0,before.account)||Object.entries(after.buckets).some(([id,n])=>n<Math.min(0,before.buckets[id]??0)))throw new Error('Não é possível estornar: o dinheiro já foi utilizado. Corrija as movimentações dependentes primeiro.');
+      if(after.account<Math.min(0,before.account)||Object.entries(after.buckets).some(([id,n])=>n<Math.min(0,before.buckets[id]??0)))throw new Error('Não é possível excluir: o dinheiro já foi utilizado. Corrija as movimentações dependentes primeiro.');
     }
     validateProduction(next);return result;
   }
