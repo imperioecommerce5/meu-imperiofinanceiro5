@@ -12,3 +12,33 @@
 @media(prefers-reduced-motion:reduce){.ip-captures .ip-ring-fill{transition:none}}
 
 .ip-captures .ip-minute-shortcuts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.ip-captures .ip-minute-shortcuts button{padding:8px 3px;font-size:12px}.ip-captures .ip-minute-shortcuts button[aria-pressed=true]{border-color:var(--ip-accent);color:var(--ip-accent)}.ip-captures .ip-approval-dialog{width:min(420px,calc(100% - 32px));max-height:85dvh;overflow:auto;margin:auto;padding:22px;border:1px solid var(--border);border-radius:20px;background:var(--surface);color:var(--text);box-shadow:0 20px 80px #0005}.ip-approval-dialog::backdrop{background:#0009}.ip-approval-dialog h3{margin:0}.ip-approval-dialog input{width:100%}
+
+/* Capturas Motion — scoped to this panel. No global theme or navigation changes. */
+.ip-captures .ip-date-nav{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:8px}
+.ip-captures .ip-date-nav>button{display:grid;place-items:center;padding:0;background:var(--soft);color:var(--text)}
+.ip-captures .ip-date-input{text-align:center;gap:6px;min-width:0}
+.ip-captures .ip-date-input input{width:100%;text-align:center;font-size:13px}
+.ip-captures .ip-date-readable{font-weight:700;text-transform:capitalize;overflow-wrap:anywhere}
+.ip-captures .ip-nested{padding:12px;background:var(--soft);border-radius:12px;box-shadow:none}
+.ip-captures .ip-date-goal{margin-left:auto;font-size:12px;color:var(--ip-accent);white-space:nowrap}
+.ip-captures .ip-nested summary svg:last-child{margin-left:0}
+.ip-captures .ip-feedback{display:flex;align-items:center;gap:10px;box-shadow:0 6px 20px #0002}
+.ip-captures .ip-feedback svg{flex:none}
+.ip-captures .ip-feedback.success svg{color:var(--ip-positive)}
+.ip-captures .ip-feedback.error svg{color:var(--appearance-danger,#c55a52)}
+.ip-captures .ip-ring-fill{transition:stroke-dashoffset 650ms cubic-bezier(.22,.8,.28,1),stroke 220ms ease}
+.ip-captures .ip-motion-money{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.ip-captures .ip-goal-status.ip-celebration{color:var(--ip-positive);animation:ip-capture-achievement 650ms cubic-bezier(.2,.8,.3,1) both}
+.ip-captures .ip-feedback,.ip-captures .ip-reveal,.ip-captures .ip-month-motion,.ip-captures .ip-activity-motion{animation:ip-capture-reveal 250ms cubic-bezier(.2,.8,.3,1) both}
+.ip-captures .ip-heading,.ip-captures>.ip-wallet,.ip-captures>.ip-date-card,.ip-captures>.ip-goal{animation:ip-capture-reveal 280ms cubic-bezier(.2,.8,.3,1) both}
+.ip-captures button,.ip-captures summary,.ip-captures .ip-day,.ip-captures .ip-wallet-cta{transition:transform 150ms ease,background-color 180ms ease,border-color 180ms ease,color 180ms ease,box-shadow 180ms ease,opacity 180ms ease}
+.ip-captures button:not(:disabled):active{transform:scale(.98)}
+.ip-captures summary svg:last-child{transition:transform 200ms ease}
+.ip-captures details[open]>div,.ip-captures details[open]>fieldset{animation:ip-capture-reveal 220ms ease both}
+.ip-captures .ip-approval-dialog[open]{animation:ip-capture-dialog 260ms cubic-bezier(.2,.8,.3,1) both}
+.ip-captures .ip-approval-dialog[open]::backdrop{animation:ip-capture-fade 220ms ease both}
+@keyframes ip-capture-reveal{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@keyframes ip-capture-dialog{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes ip-capture-fade{from{opacity:0}to{opacity:1}}
+@keyframes ip-capture-achievement{0%{transform:scale(.96)}50%{transform:scale(1.035)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.ip-captures,.ip-captures *,.ip-captures *::backdrop{animation:none!important;transition:none!important;scroll-behavior:auto!important}.ip-captures button:not(:disabled):active{transform:none}}
