@@ -1,5 +1,5 @@
 import { type Finance, type Actor, type Entry, balances, entry, today, MARKETPLACE_ID } from './model';
-import { type Action, initialProduction, reduceProduction } from './production';
+import { type Action, initialProduction, reduceProduction, activeWithdrawals, validateProduction } from './production';
 export const productionPots = (f: Finance) => [
   {id:'free',name:'Saldo sem distribuição'},
   ...f.pots.filter(p=>p.active).map(({id,name})=>({id,name})),
@@ -15,6 +15,27 @@ export function applyProduction(f: Finance, a: Action, actor: Actor): Finance {
   const date = a.type === 'receive' ? a.receipt.date : a.type==='withdraw'?a.date:today();
   if(a.type === 'receive' || a.type === 'distribute' || a.type==='withdraw') {
     if(date>today() || f.closedMonths.some(m=>date.slice(0,7)<=m)) throw new Error('Use uma data de recebimento válida em um mês aberto.');
+  }
+  if(a.type==='reverseWithdrawal'||a.type==='reverseLegacyReceipt') {
+    const withdrawal=a.type==='reverseWithdrawal'?activeWithdrawals(p).find(x=>x.id===a.id):undefined;
+    const receipt=a.type==='reverseLegacyReceipt'?p.receipts.find(x=>x.id===a.id&&!x.reversedOn):undefined;
+    const source=withdrawal?`production:withdraw:${withdrawal.id}`:`production:${receipt!.id}`;
+    const linked=f.entries.filter(e=>e.source===source&&!e.deleted);
+    if(!linked.length)throw new Error('Movimentação vinculada não encontrada no extrato.');
+    if(withdrawal){const legacy=(withdrawal.legacyParts??[]).reduce((sum,x)=>sum+x.cents,0),income=withdrawal.cents-legacy;
+      const expected=(income?1:0)+(legacy?1:0);
+      if(linked.length!==expected||(income&&!linked.some(e=>e.id===source+':income'&&e.kind==='income'&&e.cents===income&&e.allocations[withdrawal.potId]===income))||(legacy&&!linked.some(e=>e.id===source+':transfer'&&e.kind==='transfer'&&e.cents===legacy&&e.pot==='free'&&e.destination===withdrawal.potId)))throw new Error('Movimentação vinculada inconsistente.');
+    }else if(!linked.some(e=>e.id===source&&e.kind==='income'&&e.cents===receipt!.netCents))throw new Error('Recebimento original não encontrado.');
+    if(linked.some(e=>f.closedMonths.some(m=>e.date.slice(0,7)<=m)))throw new Error('Reabra o mês financeiro da movimentação antes de estornar.');
+    const ids=new Set(linked.map(e=>e.id));
+    const result={...f,production:next,entries:f.entries.map(e=>ids.has(e.id)?{...e,deleted:true,updatedAt:new Date().toISOString(),updatedBy:actor}:e)};
+    // No reversal may make the account or an affected bucket more negative at any subsequent posted date.
+    const first=linked.map(e=>e.date).sort()[0];
+    const dates=[...new Set([first,today(),...f.entries.filter(e=>!e.deleted&&e.status==='paid'&&e.date>=first&&e.date<=today()).map(e=>e.date)])];
+    for(const day of dates){const before=balances(f,day),after=balances(result,day);
+      if(after.account<Math.min(0,before.account)||Object.entries(after.buckets).some(([id,n])=>n<Math.min(0,before.buckets[id]??0)))throw new Error('Não é possível estornar: o dinheiro já foi utilizado. Corrija as movimentações dependentes primeiro.');
+    }
+    validateProduction(next);return result;
   }
   if(a.type==='withdraw') {
     const w=next.withdrawals!.find(x=>x.id===a.id)!;
@@ -48,5 +69,6 @@ export function applyProduction(f: Finance, a: Action, actor: Actor): Finance {
       additions.push(entry({id,kind:'transfer',description:'Distribuição · Produção Anne',cents:x.cents,date,pot:'free',destination:x.potId,source:`production:${r.id}`,policy:[],createdBy:actor},[]));
     }
   }
+  validateProduction(next);
   return {...f,production:next,entries:[...f.entries,...additions]};
 }

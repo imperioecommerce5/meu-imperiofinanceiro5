@@ -516,6 +516,7 @@ export default function FinanceCenterView({
       setUndo(e);
   }
   async function restore(e: Entry) {
+    if (isProductionEntry(e)) { setLocalError("Movimentação estornada na Gestão de Capturas. Registre uma nova transferência por lá."); return; }
     if (f.closedMonths.some((m) => e.date.slice(0, 7) <= m)) {
       setLocalError(
         "Reabra os meses fechados antes de restaurar este lançamento.",
@@ -687,7 +688,7 @@ export default function FinanceCenterView({
             {e.kind === "transfer" && <p>Transferência entre saldos. Não soma como renda.</p>}
             <div className="ledger-v52-actions">
               {e.deleted ? (
-                <button className="secondary" onClick={() => restore(e)}><RotateCcw size={15} /> Restaurar</button>
+                isProductionEntry(e) ? <small>Estornada pela Gestão de Capturas</small> : <button className="secondary" onClick={() => restore(e)}><RotateCcw size={15} /> Restaurar</button>
               ) : (
                 <>
                   {e.status === "pending" && (
