@@ -3,7 +3,7 @@ export const CAPTURE_ACTIVITIES = [
  'Alimentar o pet', 'Dobrar e pendurar roupas', 'Guardar brinquedos', 'Guardar mantimentos', 'Guardar roupas', 'Guardar utensílios da cozinha', 'Limpar a cozinha', 'Quarto limpo e organizado', 'Recolher o lixo', 'Regar plantas', 'Varrer a varanda',
 ] as const;
 export type Status = 'submitted' | 'approved' | 'rejected' | 'received';
-export type Activity = { id:string; date:string; platform:string; title:string; seconds:number; expectedCents:number|null; status:Status; receiptId?:string };
+export type Activity = { id:string; date:string; platform:string; title:string; seconds:number; expectedCents:number|null; status:Status; receiptId?:string; approvedOn?:string };
 export type Allocation = { potId:string; cents:number };
 export type Receipt = { id:string; date:string; activityIds:string[]; netCents:number; allocations:Allocation[]; distributed:boolean; reversedOn?:string };
 export type Timer = { platform:string; title:string; date:string; elapsedSeconds:number; startedAt:number|null };
@@ -18,6 +18,9 @@ export type Action =
  | {type:'weights'; weights:Record<string,number>}
  | {type:'activity'; activity:Activity}
  | {type:'approve'; id:string; cents:number}
+ | {type:'editActivity'; id:string; title:string; platform:string; seconds:number}
+ | {type:'approveBatch'; items:{id:string;cents:number}[]}
+ | {type:'confirmBatch'; items:{id:string;activityId:string}[]; date:string}
  | {type:'status'; id:string; status:'submitted'|'approved'|'rejected'}
  | {type:'timer'; timer:Timer|null}
  | {type:'finishTimer'; activity:Activity}
@@ -48,6 +51,17 @@ export function daily(p:Production,date:string){validDate(date);let incoming=0;
 export const activeWithdrawals=(p:Production)=>(p.withdrawals??[]).filter(w=>!w.reversedOn);
 export const activeConfirmation=(p:Production,id:string)=>(p.captureReceipts??[]).find(r=>r.activityId===id&&!r.reversedOn);
 export function paidFor(p:Production,id:string){return safeSum(activeWithdrawals(p).flatMap(w=>w.parts.filter(x=>x.activityId===id).map(x=>x.cents)));}
+// Status financeiro efetivo: aprovações confirmadas continuam com status interno approved.
+export type CaptureTab='pending'|'receivable'|'received'|'rejected'|'all';
+export function captureStage(p:Production,a:Activity):Exclude<CaptureTab,'all'>{
+ if(a.status==='received'||activeConfirmation(p,a.id)||(a.status==='approved'&&(a.expectedCents??0)>0&&paidFor(p,a.id)>=(a.expectedCents??0)))return 'received';
+ return a.status==='approved'?'receivable':a.status==='rejected'?'rejected':'pending';
+}
+export function captureList(p:Production,tab:CaptureTab,search='',sort:'recent'|'old'='recent'){
+ const normalize=(v:string)=>v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+ const q=normalize(search);
+ return p.activities.map((activity,index)=>({activity,index})).filter(({activity:a})=>(tab==='all'||captureStage(p,a)===tab)&&(!q||normalize(`${a.title} ${a.platform} ${a.date} ${a.date.split('-').reverse().join('/')}`).includes(q))).sort((a,b)=>sort==='old'?a.activity.date.localeCompare(b.activity.date)||a.index-b.index:b.activity.date.localeCompare(a.activity.date)||b.index-a.index).map(x=>x.activity);
+}
 export function legacyRemaining(p:Production,r:Receipt){return r.distributed||r.reversedOn?0:Math.max(0,r.netCents-safeSum(activeWithdrawals(p).flatMap(w=>(w.legacyParts??[]).filter(x=>x.receiptId===r.id).map(x=>x.cents))));}
 export function wallet(p:Production){const remaining=(a:Activity)=>Math.max(0,(a.expectedCents??0)-paidFor(p,a.id));const approved=safeSum(p.activities.filter(a=>a.status==='approved'&&!activeConfirmation(p,a.id)).map(remaining));const available=safeSum(p.activities.filter(a=>a.status==='approved'&&activeConfirmation(p,a.id)).map(remaining));const legacy=safeSum(p.receipts.map(r=>legacyRemaining(p,r)));return {approved,available,legacy,total:safeSum([available,legacy]),transferred:safeSum([...activeWithdrawals(p).map(w=>w.cents),...p.receipts.filter(r=>r.distributed&&!r.reversedOn).flatMap(r=>r.allocations.filter(x=>x.potId!=='free').map(x=>x.cents))])};}
 export function planWithdrawal(p:Production,a:Extract<Action,{type:'withdraw'}>,pots:Pot[]):Withdrawal{
@@ -70,6 +84,10 @@ function validateAllocations(a:Allocation[], amount:number, pots:Pot[]) { if(new
 /** Executar no servidor ou na transação do estado familiar, sempre sobre a revisão mais recente. */
 export function reduceProduction(p:Production, a:Action, pots:Pot[]):Production {
  switch(a.type){
+  case 'approveBatch': {if(!a.items.length||new Set(a.items.map(x=>x.id)).size!==a.items.length||a.items.some(x=>p.activities.find(y=>y.id===x.id)?.status!=='submitted'))throw new Error('Selecione capturas pendentes distintas.');return a.items.reduce((next,x)=>reduceProduction(next,{type:'approve',...x},pots),p);}
+  case 'confirmBatch': {if(!a.items.length||new Set(a.items.map(x=>x.activityId)).size!==a.items.length||new Set(a.items.map(x=>x.id)).size!==a.items.length)throw new Error('Selecione capturas distintas.');return a.items.reduce((next,x)=>reduceProduction(next,{type:'confirmReceipt',...x,date:a.date},pots),p);}
+  case 'editActivity': {const x=p.activities.find(x=>x.id===a.id);if(!x||x.status==='received'||activeConfirmation(p,x.id)||paidFor(p,x.id)>0)throw new Error('Captura vinculada a recebimento não pode ser editada.');const updated={...x,title:a.title.trim(),platform:a.platform.trim(),seconds:a.seconds};if(!p.platforms.includes(updated.platform))throw new Error('Plataforma inválida.');validateActivity({...updated,status:'submitted',receiptId:undefined});return {...p,activities:p.activities.map(y=>y.id===x.id?updated:y)};}
+
   case 'goal': if(isWeekend(a.date))throw new Error('Sábado e domingo são dias sem meta.'); return {...p,overrides:{...p.overrides,[validDate(a.date)]:minutes(a.minutes)}};
   case 'weekly': if(a.minutes.length!==7)throw new Error('Informe os sete dias.'); return {...p,weeklyMinutes:a.minutes.map((n,i)=>i===0||i===6?0:minutes(n))};
   case 'weights': {const list=Object.entries(a.weights).map(([potId,bps])=>({potId,bps})); if(list.some(w=>!pots.some(p=>p.id===w.potId)))throw new Error('Pote inválido.'); split(10000,list); return {...p,weights:a.weights};}
@@ -83,8 +101,8 @@ export function reduceProduction(p:Production, a:Action, pots:Pot[]):Production 
   case 'deleteActivity': {const x=p.activities.find(x=>x.id===a.id);if(!x)throw new Error('Captura inexistente ou já excluída.');if(x.status==='received'||paidFor(p,a.id)>0)throw new Error('A exclusão dos lançamentos financeiros vinculados precisa ser concluída primeiro.');const r=activeConfirmation(p,a.id);const next=r?reduceProduction(p,{type:'reverseReceipt',id:r.id,date:localDate()},pots):p;return {...next,activities:next.activities.filter(x=>x.id!==a.id)};}
   case 'activityValue': {const x=p.activities.find(x=>x.id===a.id);if(!x||x.status==='received'||activeConfirmation(p,a.id)||paidFor(p,a.id)>0)throw new Error('Valor já vinculado a recebimento.');cents(a.cents);return {...p,activities:p.activities.map(x=>x.id===a.id?{...x,expectedCents:a.cents}:x)};}
   case 'withdraw': return {...p,withdrawals:[...(p.withdrawals??[]),planWithdrawal(p,a,pots)]};
-  case 'approve': {const activity=p.activities.find(x=>x.id===a.id); if(!activity||activity.status==='received'||activeConfirmation(p,a.id)||paidFor(p,a.id)>0)throw new Error('Atividade não editável.'); if(!cents(a.cents))throw new Error('Informe um valor aprovado maior que zero.'); return {...p,activities:p.activities.map(x=>x.id===a.id?{...x,status:'approved',expectedCents:a.cents}:x)};}
-  case 'status': {const activity=p.activities.find(x=>x.id===a.id); if(!activity||activity.status==='received'||activeConfirmation(p,a.id)||paidFor(p,a.id)>0)throw new Error('Atividade não editável.'); if(a.status==='approved'&&!activity.expectedCents)throw new Error('Informe o valor da aprovação.'); return {...p,activities:p.activities.map(x=>x.id===a.id?{...x,status:a.status}:x)};}
+  case 'approve': {const activity=p.activities.find(x=>x.id===a.id); if(!activity||activity.status==='received'||activeConfirmation(p,a.id)||paidFor(p,a.id)>0)throw new Error('Atividade não editável.'); if(!cents(a.cents))throw new Error('Informe um valor aprovado maior que zero.'); return {...p,activities:p.activities.map(x=>x.id===a.id?{...x,status:'approved',expectedCents:a.cents,...(x.status==='approved'?{}:{approvedOn:localDate()})}:x)};}
+  case 'status': {const activity=p.activities.find(x=>x.id===a.id); if(!activity||activity.status==='received'||activeConfirmation(p,a.id)||paidFor(p,a.id)>0)throw new Error('Atividade não editável.'); if(a.status==='approved'&&!activity.expectedCents)throw new Error('Informe o valor da aprovação.'); return {...p,activities:p.activities.map(x=>{if(x.id!==a.id)return x;const {approvedOn,...rest}=x;return a.status==='approved'?{...rest,status:a.status,...(approvedOn?{approvedOn}:x.status==='approved'?{}:{approvedOn:localDate()})}:{...rest,status:a.status};})};}
   case 'timer': {const t=a.timer; if(t&&(!t.platform.trim()||!t.title.trim()||!Number.isSafeInteger(t.elapsedSeconds)||t.elapsedSeconds<0||t.elapsedSeconds>86400||(t.startedAt!==null&&(!Number.isSafeInteger(t.startedAt)||t.startedAt<0))))throw new Error('Cronômetro inválido.'); if(t)validDate(t.date); return {...p,timer:t};}
   case 'receive': {const r=a.receipt; validDate(r.date); if(!r.id||!cents(r.netCents)||!r.activityIds.length||new Set(r.activityIds).size!==r.activityIds.length||p.receipts.some(x=>x.id===r.id))throw new Error('Recebimento inválido ou duplicado.'); if(r.activityIds.some(id=>!p.activities.some(x=>x.id===id&&x.status==='approved'&&!activeConfirmation(p,id)&&paidFor(p,id)===0)))throw new Error('Selecione somente atividades aprovadas e ainda não recebidas.'); if(r.distributed)validateAllocations(r.allocations,r.netCents,pots); else if(r.allocations.length)throw new Error('Distribuição inconsistente.'); return {...p,receipts:[...p.receipts,r],activities:p.activities.map(x=>r.activityIds.includes(x.id)?{...x,status:'received',receiptId:r.id}:x)};}
   case 'distribute': {const r=p.receipts.find(x=>x.id===a.receiptId); if(!r||r.reversedOn||r.distributed||legacyRemaining(p,r)!==r.netCents)throw new Error('Recebimento já distribuído ou inexistente.'); validateAllocations(a.allocations,r.netCents,pots); return {...p,receipts:p.receipts.map(x=>x.id===r.id?{...x,allocations:a.allocations,distributed:true}:x)};}
@@ -102,7 +120,7 @@ export function validateProduction(p:Production) {
  if(!p||p.version!==1||!Array.isArray(p.weeklyMinutes)||p.weeklyMinutes.length!==7||!Array.isArray(p.activities)||!Array.isArray(p.receipts)||!Array.isArray(p.platforms)||!p.overrides)throw new Error('Dados de produção inválidos.');
  p.weeklyMinutes.forEach(minutes); Object.entries(p.overrides).forEach(([d,m])=>{validDate(d);minutes(m);});
  if(p.weights)split(10000,Object.entries(p.weights).map(([potId,bps])=>({potId,bps})));
- const ids=new Set<string>();for(const a of p.activities){validateActivity({...a,status:'submitted',receiptId:undefined});if(ids.has(a.id)||!['submitted','approved','rejected','received'].includes(a.status))throw new Error('Atividade inválida ou duplicada.');ids.add(a.id);}
+ const ids=new Set<string>();for(const a of p.activities){validateActivity({...a,status:'submitted',receiptId:undefined});if(a.approvedOn!==undefined){validDate(a.approvedOn);if(a.approvedOn<a.date||a.approvedOn>localDate())throw new Error('Data de aprovação inválida.');}if(ids.has(a.id)||!['submitted','approved','rejected','received'].includes(a.status))throw new Error('Atividade inválida ou duplicada.');ids.add(a.id);}
  const receiptIds=new Set<string>();const paid=new Set<string>();for(const r of p.receipts){validDate(r.date);if(!r.id||receiptIds.has(r.id)||!cents(r.netCents)||!Array.isArray(r.activityIds)||!r.activityIds.length||!Array.isArray(r.allocations)||typeof r.distributed!=='boolean')throw new Error('Recebimento inválido.');receiptIds.add(r.id);if(r.reversedOn){validDate(r.reversedOn);if(r.reversedOn<r.date)throw new Error('Data de exclusão inválida.');continue;}for(const id of r.activityIds){if(paid.has(id)||!p.activities.some(a=>a.id===id&&a.receiptId===r.id&&a.status==='received'))throw new Error('Recebimento incompatível com atividade.');paid.add(id);}if(r.distributed){validateAllocations(r.allocations,r.netCents,r.allocations.map(a=>({id:a.potId,name:a.potId})));}else if(r.allocations.length)throw new Error('Distribuição inválida.');}
  if(p.activities.some(a=>a.status==='received'?!paid.has(a.id):!!a.receiptId))throw new Error('Atividade sem recebimento correspondente.');
  if(p.carryDays){for(const [d,v] of Object.entries(p.carryDays)){if(isWeekend(d)||v!==true)throw new Error('Compensação inválida.');}}

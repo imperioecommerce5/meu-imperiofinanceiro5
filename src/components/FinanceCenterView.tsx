@@ -826,7 +826,9 @@ export default function FinanceCenterView({
                           ? "Cada movimento conta a história do seu dinheiro."
                           : view === "profile"
                             ? "Acompanhe a evolução e os pontos que merecem atenção."
-                            : "Seu planejamento funciona do seu jeito."}
+                            : view === "production"
+                              ? "Gerencie suas atividades, produtividade e ganhos."
+                              : "Seu planejamento funciona do seu jeito."}
               </p>
             </div>
             {view !== "profile" && view !== "production" && (
