@@ -1,6 +1,6 @@
 import { cents, safeSum } from './finance-overview';
 export const CAPTURE_ACTIVITIES = [
- 'Alimentar o pet', 'Dobrar e pendurar roupas', 'Guardar brinquedos', 'Guardar mantimentos', 'Guardar roupas', 'Guardar utensílios da cozinha', 'Limpar a cozinha', 'Quarto limpo e organizado', 'Recolher o lixo', 'Regar plantas', 'Varrer a varanda',
+ 'Alimentar o pet', 'Dobrar e pendurar roupas', 'Guardar brinquedos', 'Guardar mantimentos', 'Guardar roupas', 'Guardar utensílios da cozinha', 'Limpar a cozinha', 'Limpar o banheiro', 'Quarto limpo e organizado', 'Recolher o lixo', 'Regar plantas', 'Varrer a varanda',
 ] as const;
 export type Status = 'submitted' | 'approved' | 'rejected' | 'received';
 export type Activity = { id:string; date:string; platform:string; title:string; seconds:number; expectedCents:number|null; status:Status; receiptId?:string; approvedOn?:string };

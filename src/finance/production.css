@@ -60,3 +60,21 @@
 .ip-captures .ip-capture-content{display:grid;gap:16px;min-width:0;animation:ip-capture-reveal 200ms ease both}
 .ip-captures .ip-capture-content[hidden]{display:none}
 @media(max-width:390px){.ip-captures .ip-capture-toggle{font-size:12px;padding:8px;gap:4px}.ip-capture-heading small{font-size:11px}}
+
+/* Calculadora convencional — portal independente, apenas Gestão de Capturas. */
+.ip-floating-calculator{position:fixed;z-index:900;left:auto;right:16px;top:auto;bottom:calc(88px + env(safe-area-inset-bottom,0px));width:max-content;max-width:calc(100vw - 16px);color:var(--ipc-text,#f3f5f4);font:inherit;font-family:system-ui,-apple-system,BlinkMacSystemFont,sans-serif;box-sizing:border-box;isolation:isolate}
+.ip-floating-calculator[style*="left"]{right:auto;bottom:auto}
+.ip-floating-calculator *{box-sizing:border-box}
+.ip-floating-calculator button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;display:grid;place-items:center;border:1px solid var(--ipc-border,#344039);color:var(--ipc-text,#f3f5f4);background:var(--ipc-soft,#26342c);padding:0;min-width:0}
+.ip-floating-calculator button:focus-visible{outline:2px solid var(--ipc-accent,#65d991);outline-offset:2px}
+.ip-floating-calculator button:active{scale:.96}
+.ip-floating-calculator .ipc-launcher{width:54px;height:54px;border-radius:17px;background:var(--ipc-accent,#65d991);color:var(--ipc-ink,#102519);border:0;box-shadow:0 6px 24px #0004;touch-action:none;cursor:grab}
+.ip-floating-calculator .ipc-panel{width:min(246px,calc(100vw - 16px));max-height:calc(100dvh - 16px);overflow:auto;background:var(--ipc-surface,#17221b);border:1px solid var(--ipc-border,#344039);border-radius:20px;box-shadow:0 14px 45px #0005;animation:ipc-enter 180ms ease-out}
+.ipc-heading{display:flex;align-items:center;gap:2px;padding:5px 7px 3px 10px;border-bottom:1px solid var(--ipc-border,#344039)}
+.ipc-grip{display:flex;align-items:center;gap:8px;flex:1;min-height:40px;touch-action:none;cursor:grab;user-select:none;font-size:13px;font-weight:700}.ipc-grip svg{color:var(--ipc-muted,#9aa9a0);flex:none}.ipc-grip:active,.ipc-launcher:active{cursor:grabbing}
+.ip-floating-calculator .ipc-min{width:40px;height:40px;background:transparent;border:0;border-radius:10px;flex:none}
+.ipc-display{min-width:0;text-align:right;padding:8px 12px 4px;font-variant-numeric:tabular-nums}.ipc-expression{color:var(--ipc-muted,#9aa9a0);font-size:12px;min-height:18px;overflow-wrap:anywhere}.ipc-number{display:block;font-size:30px;font-weight:650;letter-spacing:-.04em;overflow-wrap:anywhere;line-height:1.2}.ipc-number.compact{font-size:19px;letter-spacing:-.025em}
+.ipc-keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:9px 10px 11px}.ipc-keys button{height:42px;border-radius:10px;font-size:17px;font-weight:600}.ipc-keys .ipc-special{color:var(--ipc-muted,#9aa9a0)}.ipc-keys .ipc-op{color:var(--ipc-accent,#65d991)}.ipc-keys .ipc-equal{background:var(--ipc-accent,#65d991);color:var(--ipc-ink,#102519);border-color:transparent;font-weight:750}
+@keyframes ipc-enter{from{opacity:0;scale:.97}to{opacity:1;scale:1}}
+@media(max-height:420px){.ipc-keys button{height:32px}.ipc-heading{padding-top:2px}.ipc-grip,.ip-floating-calculator .ipc-min{min-height:32px;height:32px}.ipc-number{font-size:23px}.ipc-display{padding-top:3px}.ipc-keys{gap:4px;padding-top:5px}}
+@media(prefers-reduced-motion:reduce){.ipc-panel{animation:none!important}.ip-floating-calculator button:active{scale:1}}
