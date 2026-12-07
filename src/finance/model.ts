@@ -39,6 +39,7 @@ export type Entry = {
   description: string;
   cents: number;
   date: string;
+  dueDate?: string;
   recordedAt: string;
   updatedAt: string;
   status: "paid" | "pending";
@@ -86,8 +87,8 @@ export type Finance = {
 };
 export const uid = () => crypto.randomUUID();
 export const today = () => localDate();
-export const money = (cents: number) =>
-  (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const currencyFormatter = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+export const money = (cents: number) => currencyFormatter.format(cents / 100);
 export function parseMoney(value: string): number {
   const raw = value
     .trim()
@@ -519,34 +520,31 @@ export function monthDate(start: string, offset: number): string {
   ).getUTCDate();
   return `${base.getUTCFullYear()}-${String(base.getUTCMonth() + 1).padStart(2, "0")}-${String(Math.min(d, last)).padStart(2, "0")}`;
 }
+/** The same occurrence ID is used for calendar previews and posted installments. */
+export function recurringOccurrence(r: Recurrence, offset: number, pots: Pot[]): Entry {
+  return entry({
+    id: `rec-${r.id}-${offset}`,
+    kind: "expense",
+    description: r.count ? `${r.name} · ${offset + 1}/${r.count}` : r.name,
+    cents: r.cents,
+    date: monthDate(r.start, offset),
+    pot: r.pot,
+    status: "pending",
+    source: r.id,
+  }, pots);
+}
 export function generateRecurring(f: Finance, through = today()): Finance {
-  const next = structuredClone(f);
-  const ids = new Set(next.entries.map((e) => e.id));
-  for (const r of f.recurrences.filter((r) => r.active)) {
+  const ids = new Set(f.entries.map(e => e.id));
+  const additions: Entry[] = [];
+  for (const r of f.recurrences.filter(r => r.active)) {
     for (let i = 0; i < (r.count || 1200); i++) {
-      const date = monthDate(r.start, i);
-      if (date.slice(0, 7) > through.slice(0, 7)) break;
-      if (f.closedMonths.some((m) => date.slice(0, 7) <= m)) continue;
-      const id = `rec-${r.id}-${i}`;
-      if (!ids.has(id))
-        next.entries.push(
-          entry(
-            {
-              id,
-              kind: "expense",
-              description: r.count ? `${r.name} · ${i + 1}/${r.count}` : r.name,
-              cents: r.cents,
-              date,
-              pot: r.pot,
-              status: "pending",
-              source: r.id,
-            },
-            next.pots,
-          ),
-        );
+      const month = monthDate(r.start, i).slice(0, 7);
+      if (month > through.slice(0, 7)) break;
+      if (f.closedMonths.some(m => month <= m) || ids.has(`rec-${r.id}-${i}`)) continue;
+      additions.push(recurringOccurrence(r, i, f.pots));
     }
   }
-  return next;
+  return additions.length ? { ...f, entries: [...f.entries, ...additions] } : f;
 }
 export function closeMonth(f: Finance, month: string): Finance {
   if (!/^\d{4}-\d{2}$/.test(month) || month >= today().slice(0, 7))

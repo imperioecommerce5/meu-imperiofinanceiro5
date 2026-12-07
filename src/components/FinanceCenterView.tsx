@@ -4,6 +4,8 @@ import { ProductionPanel } from "../finance/ProductionPanel";
 import { initialProduction } from "../finance/production";
 import { applyProduction, productionPots, isProductionEntry } from "../finance/productionIntegration";
 import { Fragment, type CSSProperties } from "react";
+import { BillCalendar } from "../finance/BillCalendar";
+import { familyPlanning, recordBillPayment, alertStage, dueLabel } from "../finance/planning";
 import { FamilyProfile } from "../finance/FamilyProfile";
 import { familyEvolution } from "../finance/evolution";
 import "../finance/refinements.css";
@@ -36,6 +38,7 @@ import {
   ChevronRight,
   ShieldCheck,
   CalendarDays,
+  Bell,
   Eye,
   EyeOff,
   ChevronLeft,
@@ -83,6 +86,7 @@ import {
 } from "../finance/model";
 import "../finance/finance.css";
 import "../finance/dashboard-v5-2.css";
+import "../finance/planning.css";
 type View =
   "home" | "ledger" | "pots" | "bills" | "goals" | "settings" | "profile" | "production";
 const navViews: Exclude<View, "profile">[] = [
@@ -282,6 +286,18 @@ export default function FinanceCenterView({
   onLogout?: () => void;
   emailUsuario?: string;
 }) {
+  const [asOf, setAsOf] = useState(today);
+  useEffect(() => {
+    const refresh = () => setAsOf(today());
+    const timer = window.setInterval(refresh, 60000);
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, []);
   const {
     data: f,
     save,
@@ -289,7 +305,7 @@ export default function FinanceCenterView({
     error,
     saving,
     lastReset,
-  } = useFinance(demo, actor);
+  } = useFinance(demo, actor, asOf);
   const [view, setView] = useState<View>("home"),
     [modal, setModal] = useState<Modal>(null),
     [toast, setToast] = useState(""),
@@ -336,7 +352,32 @@ export default function FinanceCenterView({
   }, [dark, activeAppearance.bg]);
   const [actorFilter, setActorFilter] = useState("all");
   const [undo, setUndo] = useState<Entry | null>(null);
-  const b = useMemo(() => (f ? balances(f) : null), [f]);
+  const b = useMemo(() => (f ? balances(f, asOf) : null), [f, asOf]);
+  const plan = useMemo(() => f && b ? familyPlanning(f, asOf, b) : null, [f, b, asOf]);
+  const [billDialog, setBillDialog] = useState<"alerts" | Entry | null>(null);
+  const [notice, setNotice] = useState("");
+  const seenNotice = useRef("");
+  const firstAlert = plan?.alerts[0];
+  const alertKey = firstAlert ? [actor, demo, asOf, firstAlert.id, alertStage(firstAlert.date, asOf)].join("/") : "";
+  useEffect(() => {
+    if (!alertKey || view !== "home" || !f?.configured || modal || billDialog || seenNotice.current === alertKey) return;
+    seenNotice.current = alertKey;
+    try {
+      if (sessionStorage.getItem("imperio-planning-alert") === alertKey) return;
+      sessionStorage.setItem("imperio-planning-alert", alertKey);
+    } catch { /* In private mode the in-memory key still works. */ }
+    setNotice(alertKey);
+  }, [alertKey, view, f?.configured, modal, billDialog]);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(""), 9000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+  function pay(bill: Entry) {
+    setLocalError("");
+    setNotice("");
+    setBillDialog(bill);
+  }
   useEffect(() => {
     if (f && !f.configured && !setupPrompted.current && !modal) {
       setupPrompted.current = true;
@@ -352,15 +393,12 @@ export default function FinanceCenterView({
     try {
       setLocalError("");
       const saved = await save(fn, backupBefore);
+      const previousEntries = new Map(f?.entries.map(e => [e.id, e]));
       const changed = saved.entries.filter(
-        (e) =>
-          !e.deleted &&
-          (!f?.entries.some((old) => old.id === e.id) ||
-            f.entries.some(
-              (old) =>
-                old.id === e.id &&
-                (old.cents !== e.cents || old.status !== e.status),
-            )),
+        e => {
+          const old = previousEntries.get(e.id);
+          return !e.deleted && (!old || old.cents !== e.cents || old.status !== e.status);
+        },
       );
       const movement = changed[changed.length - 1];
       if (movement) {
@@ -382,12 +420,14 @@ export default function FinanceCenterView({
             ? saved.pots.find((p) => p.id === bucket)?.name ||
               "Sem distribuição"
             : "Livre para gastar";
-        const beforeMedals = f
-          ? familyEvolution(f)
+        const previousEvolution = f ? familyEvolution(f, asOf) : null;
+        const nextEvolution = familyEvolution(saved, asOf);
+        const beforeMedals = previousEvolution
+          ? previousEvolution
               .medals.filter((m) => m.unlocked)
               .map((m) => m.id)
           : [];
-        const medals = familyEvolution(saved)
+        const medals = nextEvolution
           .medals.filter((m) => m.unlocked && !beforeMedals.includes(m.id))
           .map((m) => m.name);
         setConfirmation({
@@ -397,7 +437,7 @@ export default function FinanceCenterView({
           market,
           scheduled: movement.date > today() || movement.status === "pending",
           medals,
-          xpGained: Math.max(0, familyEvolution(saved).xp - (f ? familyEvolution(f).xp : 0)),
+          xpGained: Math.max(0, nextEvolution.xp - (previousEvolution?.xp ?? 0)),
         });
         setToast(
           movement.date > today() || movement.status === "pending"
@@ -433,45 +473,9 @@ export default function FinanceCenterView({
     saveAppearance(storage, actor, appearance);
     chooseAppearance(alternateAppearance(storage, actor, appearance));
   }
-  if (!f || !b)
-    return (
-      <main className="loading">
-        <Crown className="loading-crown" size={38} strokeWidth={1.3} />
-        <span className="wordmark">
-          IMPÉRIO<span>FINANCEIRO</span>
-        </span>
-        <p>{error || "Carregando seu planejamento…"}</p>
-        {error && (
-          <button onClick={() => window.location.reload()}>
-            Tentar novamente
-          </button>
-        )}
-      </main>
-    );
-  const unallocated = Math.max(0, b.buckets.free || 0);
-  const pots = f.pots.filter((p) => p.active);
-  const potName = (id: string) =>
-    id === "free"
-      ? "Sem distribuição"
-      : id === MARKETPLACE_ID
-        ? "Mercado Livre"
-        : f.pots.find((p) => p.id === id)?.name || "Categoria anterior";
-  const pending = f.entries
-    .filter((e) => !e.deleted && e.kind === "expense" && e.status === "pending")
-    .sort((a, b) => a.date.localeCompare(b.date));
-  // Resumo de mês usado em Ajustes e na exportação: mantido após a limpeza da Home V5.2.
-  const currentEntries = f.entries.filter(
-    (e) => !e.deleted && e.date.slice(0, 7) === month,
-  );
-  const income = currentEntries
-    .filter((e) => e.kind === "income" && e.status === "paid" &&
-      e.date <= today() && !e.source.startsWith("marketplace:"))
-    .reduce((sum, e) => sum + e.cents, 0);
-  const expense = currentEntries
-    .filter((e) => e.kind === "expense" && e.status === "paid" &&
-      e.date <= today() && !e.source.startsWith("marketplace:"))
-    .reduce((sum, e) => sum + e.cents, 0);
-  const filtered = f.entries
+  const filtered = useMemo(() => {
+    if (!f || view !== "ledger") return [];
+    return f.entries
     .filter(
       (e) =>
         (showDeleted || !e.deleted) &&
@@ -494,6 +498,51 @@ export default function FinanceCenterView({
         b.date.localeCompare(a.date) ||
         b.recordedAt.localeCompare(a.recordedAt),
     );
+  }, [f, view, showDeleted, actorFilter, month, filter, potFilter, search]);
+  const ledgerDays = useMemo(() => {
+    const groups = new Map<string, Entry[]>();
+    for (const e of filtered) {
+      const group = groups.get(e.date);
+      if (group) group.push(e); else groups.set(e.date, [e]);
+    }
+    return [...groups];
+  }, [filtered]);
+  if (!f || !b || !plan)
+    return (
+      <main className="loading">
+        <Crown className="loading-crown" size={38} strokeWidth={1.3} />
+        <span className="wordmark">
+          IMPÉRIO<span>FINANCEIRO</span>
+        </span>
+        <p>{error || "Carregando seu planejamento…"}</p>
+        {error && (
+          <button onClick={() => window.location.reload()}>
+            Tentar novamente
+          </button>
+        )}
+      </main>
+    );
+  const unallocated = Math.max(0, b.buckets.free || 0);
+  const pots = f.pots.filter((p) => p.active);
+  const potName = (id: string) =>
+    id === "free"
+      ? "Sem distribuição"
+      : id === MARKETPLACE_ID
+        ? "Mercado Livre"
+        : f.pots.find((p) => p.id === id)?.name || "Categoria anterior";
+  const pending = plan.pending;
+  // Resumo de mês usado em Ajustes e na exportação: mantido após a limpeza da Home V5.2.
+  const currentEntries = view === "settings" ? f.entries.filter(
+    (e) => !e.deleted && e.date.slice(0, 7) === month,
+  ) : [];
+  const income = currentEntries
+    .filter((e) => e.kind === "income" && e.status === "paid" &&
+      e.date <= today() && !e.source.startsWith("marketplace:"))
+    .reduce((sum, e) => sum + e.cents, 0);
+  const expense = currentEntries
+    .filter((e) => e.kind === "expense" && e.status === "paid" &&
+      e.date <= today() && !e.source.startsWith("marketplace:"))
+    .reduce((sum, e) => sum + e.cents, 0);
   async function softDelete(e: Entry) {
     if (isProductionEntry(e)) { setLocalError("Recebimento vinculado à Gestão de Capturas."); return; }
     if (f.closedMonths.some((m) => e.date.slice(0, 7) <= m)) {
@@ -536,38 +585,6 @@ export default function FinanceCenterView({
       "Lançamento restaurado",
     );
     setUndo(null);
-  }
-  async function pay(e: Entry) {
-    if(f.pots.some(p=>p.id===e.pot && p.reserve)) {setLocalError("Patrimônios protegidos não podem pagar contas comuns.");return;}
-    if (f.closedMonths.some((m) => e.date.slice(0, 7) <= m)) {
-      setLocalError("Reabra o mês para registrar o pagamento.");
-      return;
-    }
-    if (e.pot !== "free") {
-      const available = b?.buckets[e.pot] || 0;
-      if (available < e.cents) {
-        setLocalError(
-          `O pote ${potName(e.pot)} tem apenas ${cash(Math.max(0, available))}. O pagamento não pode usar saldo de outro pote.`,
-        );
-        return;
-      }
-    }
-    await change(
-      (s) => ({
-        ...s,
-        entries: s.entries.map((x) =>
-          x.id === e.id
-            ? {
-                ...x,
-                status: "paid",
-                date: today(),
-                updatedAt: new Date().toISOString(),
-              }
-            : x,
-        ),
-      }),
-      "Pagamento registrado hoje",
-    );
   }
   async function distributeUnallocatedAcrossPots() {
     if (unallocated <= 0) {
@@ -678,6 +695,7 @@ export default function FinanceCenterView({
           <div className="ledger-v52-details">
             <div className="ledger-v52-details-grid">
               <span>Data <strong>{displayDate(e.date)}</strong></span>
+              {e.dueDate && <span>Vencimento original <strong>{displayDate(e.dueDate)}</strong></span>}
               <span>Tipo <strong>{e.kind === "income" ? e.incomeMode === "direct" ? "Entrada" : "Aporte distribuído" : e.kind === "expense" ? "Saída" : "Transferência"}</strong></span>
               <span>Status <strong>{e.deleted ? "Excluído" : e.status === "pending" ? "Pendente" : "Confirmado"}</strong></span>
               <span>Registrado por <strong>{actorName(e.createdBy)}</strong></span>
@@ -761,11 +779,15 @@ export default function FinanceCenterView({
       </aside>
       <div className="main-shell">
         <header className="topbar">
-          <div className="mobile-brand">IMPÉRIO</div>
+          <div className="mobile-brand">{demo ? <span className="demo-brand">Demonstração</span> : "IMPÉRIO"}</div>
           <span className="breadcrumb">
             Meu Império <span>/</span> {labels[view]}
           </span>
           <div className="top-actions">
+            <button className="icon-button planning-bell" aria-label={`Avisos de contas (${plan.alerts.length})`}
+              onClick={() => { setNotice(""); setLocalError(""); setMenuOpen(false); setBillDialog("alerts"); }}>
+              <Bell size={18}/>{!!plan.alerts.length && <i aria-hidden="true"/>}
+            </button>
             {demo && (
               <span className="badge warning">
                 Demonstração · dados fictícios
@@ -802,7 +824,7 @@ export default function FinanceCenterView({
             <div>
               <p className="eyebrow">
                 {view === "home"
-                  ? "SEU PLANEJAMENTO, EM DIA"
+                  ? (plan.overdue ? "CONTAS VENCIDAS" : plan.margin < 0 ? "ATENÇÃO AO SALDO" : plan.alerts.length ? "VENCIMENTOS PRÓXIMOS" : "SEU PLANEJAMENTO EM DIA")
                   : "MEU IMPÉRIO FINANCEIRO"}
               </p>
               <div className="finance-v53-page-title">
@@ -815,7 +837,7 @@ export default function FinanceCenterView({
               </div>
               <p>
                 {view === "home"
-                  ? "Clareza para decidir. Consistência para construir."
+                  ? (firstAlert ? `${firstAlert.description} · ${dueLabel(firstAlert.date, asOf)}` : pending.length ? `Próximo vencimento em ${displayDate(pending[0].date)}.` : "Nenhuma conta pendente.")
                   : view === "pots"
                     ? "Cada entrada segue suas prioridades."
                     : view === "bills"
@@ -958,12 +980,13 @@ export default function FinanceCenterView({
                   <ChevronRight size={16} aria-hidden="true" />
                 </button>
               </section>
-              {b.account - b.reserved < pending.reduce((sum,e)=>sum+e.cents,0) && pending.length > 0 && (
+              {plan.margin < 0 && pending.length > 0 && (
                 <div className="notice danger">
                   Atenção: o saldo fora das reservas pode não cobrir todas as contas.
                   Revise os compromissos antes de gastar.
                 </div>
               )}
+              <BillCalendar f={f} asOf={asOf} cash={cash} onChoose={pay} />
               {unallocated > 0 && !surplusDismissed && (
                 <section className="surplus-card">
                   <div className="surplus-copy">
@@ -1188,11 +1211,11 @@ export default function FinanceCenterView({
                     Exportar CSV
                   </button>
                 </header>
-                {Array.from(new Set(filtered.map((e) => e.date))).map(
-                  (date) => (
+                {ledgerDays.map(
+                  ([date, entries]) => (
                     <section className="ledger-v52-day" key={date} aria-label={`Movimentações de ${ledgerDayTitle(date)}`}>
                       <div className="ledger-v52-day-heading"><span className="ledger-v52-day-dot"/><h3>{ledgerDayTitle(date)}</h3><span className="ledger-v52-day-rule"/></div>
-                      {filtered.filter((e) => e.date === date).map(ledgerRow)}
+                      {entries.map(ledgerRow)}
                     </section>
                   ),
                 )}
@@ -1554,7 +1577,7 @@ export default function FinanceCenterView({
             </>
           )}
           {view === "profile" && (
-            <FamilyProfile f={f} cash={cash} hidden={hidden} />
+            <FamilyProfile f={f} asOf={asOf} plan={plan} cash={cash} hidden={hidden} onChoose={pay} />
           )}
           {view === "settings" && (
             <>
@@ -1863,6 +1886,36 @@ export default function FinanceCenterView({
         </nav>
         {menuOpen && <div id="finance-more-menu" className="finance-v5-menu" role="menu" aria-label="Outras seções">{(["profile","production","bills","goals","settings"] as View[]).map(v=>{const Icon=icons[v];return <button role="menuitem" key={v} onClick={()=>{setView(v);setMenuOpen(false);}}><Icon size={19}/>{v === "settings" ? "Ajustes" : v === "profile" ? "Meu Perfil" : labels[v]}</button>})}</div>}
       </div>
+      {view === "home" && !!notice && notice === alertKey && firstAlert && !modal && !billDialog && !potDetail && !patrimonyDetail && !toast && (
+        <aside className="planning-popup" aria-label="Lembrete de vencimento">
+          <div role="status"><strong>{firstAlert.description}</strong><small>{dueLabel(firstAlert.date, asOf)} · {cash(firstAlert.cents)}</small></div>
+          <button type="button" className="text-button" onClick={() => pay(firstAlert)}>Ver conta</button>
+          <button type="button" className="icon-button" aria-label="Dispensar lembrete" onClick={() => setNotice("")}><X size={16}/></button>
+        </aside>
+      )}
+      {billDialog === "alerts" && (
+        <ModalShell title="Avisos de contas" onClose={() => setBillDialog(null)}>
+          <div className="planning-dialog planning-list">
+            {plan.alerts.length ? plan.alerts.map(e => <button type="button" key={e.id} onClick={() => pay(e)}>
+              <span><strong>{e.description}</strong><small>{dueLabel(e.date, asOf)}</small></span>
+              <b>{cash(e.cents)}</b><ChevronRight size={16}/>
+            </button>) : <p>Nenhuma conta vencida ou com vencimento nos próximos 7 dias.</p>}
+          </div>
+        </ModalShell>
+      )}
+      {billDialog && billDialog !== "alerts" && (
+        <ModalShell title="Confirmar pagamento" onClose={() => setBillDialog(null)}>
+          <div className="planning-dialog">
+            <h3>{billDialog.description}</h3><strong className="bill-amount">{cash(billDialog.cents)}</strong>
+            <p>Vencimento em {displayDate(billDialog.date)} · {dueLabel(billDialog.date, asOf)}</p>
+            <p>O pagamento será registrado no extrato de {displayDate(asOf)}.</p>
+            {(localError || error) && <p role="alert" className="notice danger">{localError || error}</p>}
+            <button className="primary" disabled={saving} onClick={async () => {
+              if (await change(s => recordBillPayment(s, billDialog, today()), "Pagamento registrado hoje")) setBillDialog(null);
+            }}><Check size={17}/>Confirmar pagamento</button>
+          </div>
+        </ModalShell>
+      )}
       {patrimonyDetail && (
         <ModalShell
           title={potName(patrimonyDetail)}

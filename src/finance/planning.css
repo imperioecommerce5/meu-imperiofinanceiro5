@@ -1,0 +1,259 @@
+.finance-app .home-v52 {
+  gap: 12px;
+}
+.finance-app .home-v52-balance {
+  min-height: 0;
+  gap: 3px;
+  padding: 10px 14px;
+}
+.finance-app .home-v52-patrimony-card {
+  padding: 8px 12px;
+  gap: 2px;
+}
+.finance-app .home-v52-section-heading {
+  margin-bottom: 6px;
+}
+.finance-app .home-v52-patrimony-top {
+  margin: 0;
+}
+.finance-app .home-v52-marketplace-row {
+  padding: 8px 12px;
+}
+.finance-app .planning-calendar {
+  padding: 0 14px;
+}
+.calendar-toggle,
+.calendar-navigation,
+.family-health header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.calendar-toggle {
+  width: 100%;
+  min-height: 46px;
+  text-align: left;
+  color: var(--text);
+  background: transparent;
+  border: 0;
+}
+.calendar-toggle strong {
+  flex: 1;
+}
+.calendar-toggle .turned {
+  transform: rotate(90deg);
+}
+.calendar-navigation {
+  justify-content: space-between;
+  padding: 6px 0;
+  text-transform: capitalize;
+}
+.bill-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  text-align: center;
+}
+.bill-days small {
+  color: var(--muted);
+}
+.bill-days button {
+  display: grid;
+  place-content: center;
+  gap: 2px;
+  min-height: 40px;
+  min-width: 0;
+  margin: 1px;
+  background: var(--soft);
+  color: var(--text);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font: inherit;
+}
+.bill-days button:disabled {
+  color: var(--muted);
+  background: transparent;
+  opacity: 0.75;
+}
+.bill-days button[aria-current="date"],
+.bill-days button[aria-pressed="true"] {
+  border-color: var(--green);
+}
+.bill-days i {
+  justify-self: center;
+  width: 5px;
+  height: 5px;
+  background: var(--green);
+  border-radius: 50%;
+}
+.bill-days i.late {
+  background: #cd685d;
+}
+.planning-calendar .muted {
+  margin: 8px 0 14px;
+  font-size: 12px;
+}
+.planning-list button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 46px;
+  padding: 9px 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+}
+.planning-list button > :first-child {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.planning-list small,
+.planning-popup small {
+  display: block;
+  color: var(--muted);
+}
+.planning-dialog {
+  display: grid;
+  gap: 10px;
+  padding: 16px 20px 20px;
+  overflow-wrap: anywhere;
+}
+.planning-dialog .bill-amount {
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+}
+.planning-dialog p,
+.family-health p,
+.family-mission p {
+  color: var(--muted);
+}
+.planning-bell {
+  position: relative;
+}
+.planning-bell i {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #d59152;
+}
+.planning-popup {
+  position: fixed;
+  z-index: 45;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  right: 16px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 12px;
+  max-width: min(420px, calc(100% - 32px));
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 6px 22px #0002;
+  background: var(--surface);
+  color: var(--text);
+}
+.planning-popup div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.planning-popup button {
+  flex-shrink: 0;
+}
+.family-health,
+.family-mission {
+  display: grid;
+  gap: 10px;
+}
+.family-health header {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.health-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+}
+.health-label::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.health-label.stable::before {
+  background: #3e9b66;
+}
+.health-label.recovery::before {
+  background: #d5a322;
+}
+.health-label.attention::before {
+  background: #d05e56;
+}
+.planning-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  padding: 10px 0;
+  border-block: 1px solid var(--border);
+}
+.planning-metrics dt,
+.family-health small,
+.family-achievements small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.planning-metrics dd {
+  margin: 4px 0 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.family-mission button {
+  justify-self: start;
+  max-width: 100%;
+  white-space: normal;
+}
+.family-achievements summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.family-achievements .achievement-grid {
+  margin-top: 14px;
+}
+@media (max-width: 760px) {
+  .planning-popup {
+    bottom: calc(80px + env(safe-area-inset-bottom));
+  }
+  .finance-app .home-v52 {
+    gap: 10px;
+  }
+}
+@media (max-width: 480px) {
+  .planning-metrics {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .planning-metrics div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .planning-metrics dd {
+    margin: 0;
+  }
+}
+@media (max-width: 760px) {
+  .finance-app .top-actions .badge.warning { display: none; }
+  .finance-app .demo-brand { font-size: 12px; letter-spacing: .3px; }
+}
+@media (max-width: 370px) {
+  .finance-app .topbar { padding-inline: 8px; }
+  .finance-app .top-actions { gap: 3px; }
+}

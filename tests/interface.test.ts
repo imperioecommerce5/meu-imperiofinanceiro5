@@ -50,6 +50,12 @@ function click(dom: JSDOM, text: string) {
   assert.ok(b, "Botão não encontrado: " + text);
   (b as HTMLElement).click();
 }
+async function expandMovement(dom: JSDOM, description: string) {
+  const movement = Array.from(dom.window.document.querySelectorAll<HTMLButtonElement>(".ledger-v52-row-main"))
+    .find(row => row.textContent?.includes(description));
+  assert.ok(movement, "Movimentação não encontrada: " + description);
+  if (movement.getAttribute("aria-expanded") !== "true") { movement.click(); await sleep(); }
+}
 function fill(dom: JSDOM, label: string, value: string) {
   const field = Array.from(dom.window.document.querySelectorAll("label"))
     .find((el) => el.querySelector("span")?.textContent === label)
@@ -68,7 +74,7 @@ test("interface: navegação, aporte, exclusão e restauração com saldos atual
       dom.window.document.body.textContent || "",
       /Saldo em conta|SALDO EM CONTA/,
     );
-    assert.match(dom.window.document.body.textContent || "", /7\.552,60/);
+    assert.match(dom.window.document.body.textContent || "", /9\.672,50/);
     click(dom, "Registrar aporte");
     await sleep();
     fill(dom, "Descrição", "Aporte de teste");
@@ -86,18 +92,18 @@ test("interface: navegação, aporte, exclusão e restauração com saldos atual
       saved.entries.find((e: any) => e.description === "Aporte de teste").cents,
       100000,
     );
-    assert.match(dom.window.document.body.textContent || "", /8\.352,60/);
-    const row = Array.from(
-      dom.window.document.querySelectorAll(".ledger-row"),
-    ).find((el) => el.textContent?.includes("Aporte de teste"))!;
-    (
-      row.querySelector('[aria-label="Excluir lançamento"]') as HTMLElement
-    ).click();
+    assert.match(dom.window.document.body.textContent || "", /10\.672,50/);
+    click(dom, "Extrato");
     await sleep();
-    assert.match(dom.window.document.body.textContent || "", /7\.552,60/);
+    await expandMovement(dom, "Aporte de teste");
+    click(dom, "Excluir");
+    await sleep();
+    click(dom, "Visão geral");
+    await sleep();
+    assert.match(dom.window.document.querySelector(".home-v52-balances")!.textContent!, /9\.672,50/);
     click(dom, "Desfazer");
     await sleep();
-    assert.match(dom.window.document.body.textContent || "", /8\.352,60/);
+    assert.match(dom.window.document.querySelector(".home-v52-balances")!.textContent!, /10\.672,50/);
     click(dom, "Extrato");
     await sleep();
     assert.ok(
@@ -204,12 +210,10 @@ test("interface: conta recorrente gera pendência, pagamento afeta saldo e trans
     );
     assert.equal(bill.status, "pending");
     assert.equal(data.recurrences.length, 1);
-    const row = Array.from(
-      dom.window.document.querySelectorAll(".ledger-row"),
-    ).find((el) => el.textContent?.includes("Academia recorrente"))!;
-    (
-      row.querySelector('[aria-label="Marcar como pago hoje"]') as HTMLElement
-    ).click();
+    await expandMovement(dom, "Academia recorrente");
+    click(dom, "Marcar como pago");
+    await sleep();
+    click(dom, "Confirmar pagamento");
     await sleep();
     data = JSON.parse(dom.window.localStorage.getItem("imperio_demo")!);
     assert.equal(
@@ -268,7 +272,10 @@ test("interface: escolha direta entre Rhuan e Anne, sem senha e sem acesso Googl
       f.entries.find((e: any) => e.description === "Aporte da Anne").createdBy,
       "esposa",
     );
-    assert.match(dom.window.document.body.textContent || "", /Por Anne/);
+    click(dom, "Extrato");
+    await sleep();
+    await expandMovement(dom, "Aporte da Anne");
+    assert.match(dom.window.document.querySelector(".ledger-v52-details")!.textContent!, /Registrado por Anne/);
     (
       dom.window.document.querySelector(".sidebar-bottom button") as HTMLElement
     ).click();
@@ -301,12 +308,10 @@ test("interface: edição pela esposa preserva autor original e identifica últi
   }
   const second = await openApp("esposa", data);
   try {
-    const row = Array.from(
-      second.window.document.querySelectorAll(".ledger-row"),
-    ).find((el) => el.textContent?.includes("Aporte compartilhado"))!;
-    (
-      row.querySelector('[aria-label="Editar lançamento"]') as HTMLElement
-    ).click();
+    click(second, "Extrato");
+    await sleep();
+    await expandMovement(second, "Aporte compartilhado");
+    click(second, "Editar");
     await sleep();
     fill(second, "Valor (R$)", "600,00");
     await sleep();
@@ -334,11 +339,9 @@ test("interface: edição pela esposa preserva autor original e identifica últi
 test("interface: porcentagem arrastável respeita orçamento e potes possuem símbolos com volume", async () => {
   const dom = await openApp();
   try {
-    assert.ok(
-      dom.window.document.querySelectorAll("img.pot-symbol-3d").length >= 7,
-    );
     click(dom, "Potes");
     await sleep();
+    assert.ok(dom.window.document.querySelectorAll(".pot-card img.pot-symbol-3d").length >= 5);
     (
       dom.window.document.querySelector(
         '[aria-label="Editar Supermercado"]',
@@ -488,11 +491,11 @@ test("interface: perfil conjunto somente leitura, privacidade e painel de açõe
     await sleep();
     assert.equal(dom.window.document.querySelector(".family-bars"), null);
     assert.equal(
-      dom.window.document.querySelectorAll(".patrimony-tile").length,
+      dom.window.document.querySelectorAll(".home-v52-patrimony-card").length,
       2,
     );
     (
-      dom.window.document.querySelector(".patrimony-tile") as HTMLElement
+      dom.window.document.querySelector(".home-v52-patrimony-card") as HTMLElement
     ).click();
     await sleep();
     assert.match(
@@ -500,6 +503,43 @@ test("interface: perfil conjunto somente leitura, privacidade e painel de açõe
       /Saldo protegido/,
     );
     assert.equal(dom.window.localStorage.getItem("imperio_demo"), before);
+  } finally {
+    dom.window.close();
+  }
+});
+
+test("agenda do Dashboard permite escolher entre duas contas do dia e confirmar só uma", async () => {
+  const { empty, entry, today } = await import("../src/finance/model");
+  const f = empty();
+  f.configured = true;
+  const date = today();
+  f.entries = [
+    entry({ id: "salary", description: "Renda", kind: "income", cents: 50000, date }, []),
+    ...["Energia", "Internet"].map((description, i) =>
+      entry({ id: String(i), description, kind: "expense", cents: 5000, status: "pending", date }, [])),
+  ];
+  const dom = await openApp("esposa", f);
+  try {
+    click(dom, "Calendário de contas");
+    await sleep();
+    const d = dom.window.document;
+    const day = d.querySelector<HTMLButtonElement>('.bill-days button[aria-current="date"]')!;
+    assert.match(day.getAttribute("aria-label")!, /2 conta/);
+    day.click();
+    await sleep();
+    assert.equal(d.querySelector('[role="dialog"]'), null);
+    const choices = d.querySelectorAll<HTMLButtonElement>('[aria-label="Contas do dia"] button');
+    assert.equal(choices.length, 2);
+    choices[0].click();
+    await sleep();
+    assert.match(d.querySelector('[role="dialog"]')!.textContent!, /Energia/);
+    click(dom, "Confirmar pagamento");
+    await sleep();
+    const saved = JSON.parse(dom.window.localStorage.getItem("imperio_demo")!);
+    assert.equal(saved.entries.find((e: any) => e.id === "0").dueDate, date);
+    assert.equal(saved.entries.find((e: any) => e.id === "1").status, "pending");
+    assert.match(day.getAttribute("aria-label")!, /1 conta/);
+    assert.ok(d.querySelector('[aria-label="Avisos de contas (1)"]'));
   } finally {
     dom.window.close();
   }

@@ -1,4 +1,4 @@
-import { Finance, balances, today, MARKETPLACE_ID } from "./model";
+import { Finance, today, MARKETPLACE_ID } from "./model";
 
 // Read-only projection: never writes XP, changes a balance or migrates a record.
 export function familyEvolution(f: Finance, asOf = today()) {
@@ -17,9 +17,14 @@ export function familyEvolution(f: Finance, asOf = today()) {
       e.date <= asOf &&
       (!e.source.startsWith("marketplace:") || isPatrimonyTransfer(e)),
   );
-  const months = [...new Set(rows.map((e) => e.date.slice(0, 7)))].sort();
-  const history = months.map((month) => {
-    const entries = rows.filter((e) => e.date.startsWith(month));
+  const byMonth = new Map<string, typeof rows>();
+  for (const e of rows) {
+    const month = e.date.slice(0, 7);
+    const group = byMonth.get(month);
+    if (group) group.push(e); else byMonth.set(month, [e]);
+  }
+  const history = [...byMonth.keys()].sort().map((month) => {
+    const entries = byMonth.get(month)!;
     const paid = entries.filter((e) => e.status === "paid");
     const income = paid
       .filter((e) => e.kind === "income")
@@ -126,7 +131,6 @@ export function familyEvolution(f: Finance, asOf = today()) {
     (e) => e.kind === "expense" && e.status === "pending" && e.date < asOf,
   );
   const current = history.find((m) => m.month === asOf.slice(0, 7));
-  const b = balances(f, asOf);
   const insights = [
     {
       good: !overdue.length,
@@ -145,17 +149,6 @@ export function familyEvolution(f: Finance, asOf = today()) {
       text: current?.saved
         ? "Neste mês houve entradas ou transferências registradas para os patrimônios da família."
         : "Ainda não há entradas ou transferências para os patrimônios neste mês. Confiram o planejamento antes do próximo recebimento.",
-    },
-    {
-      good: b.free >= 0,
-      title:
-        b.free >= 0
-          ? "Compromissos cobertos pelo saldo"
-          : "Atenção ao saldo disponível",
-      text:
-        b.free >= 0
-          ? "O saldo atual cobre as reservas e os compromissos considerados pelo aplicativo."
-          : "Os compromissos e reservas superam o saldo disponível. Revisem as pendências antes de novos gastos.",
     },
   ];
   return {

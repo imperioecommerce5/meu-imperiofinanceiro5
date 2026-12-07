@@ -88,7 +88,7 @@ export function demoData(): Finance {
   ];
   return f;
 }
-export function useFinance(demo: boolean, actor: Actor) {
+export function useFinance(demo: boolean, actor: Actor, asOf = today()) {
   const [data, setData] = useState<Finance | null>(null);
   const [status, setStatus] = useState("Carregando");
   const [error, setError] = useState("");
@@ -233,10 +233,10 @@ export function useFinance(demo: boolean, actor: Actor) {
   );
   useEffect(() => {
     if (!data || saving || (!demo && status !== "Salvo")) return;
-    const generated = generateRecurring(data);
+    const generated = generateRecurring(data, asOf);
     if (generated.entries.length !== data.entries.length)
-      save((f) => generateRecurring(f)).catch(() => {});
-  }, [data, saving, status, demo, save]);
+      save((f) => generateRecurring(f, asOf)).catch(() => {});
+  }, [data, saving, status, demo, save, asOf]);
   async function lastReset(): Promise<Finance> {
     if (demo) {
       const raw = storage.getItem("imperio_last_reset");

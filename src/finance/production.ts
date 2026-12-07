@@ -35,7 +35,8 @@ export type Action =
  | {type:'activityValue'; id:string; cents:number}
  | {type:'carry'; date:string; enabled:boolean};
 export const initialProduction = ():Production => ({version:1,weeklyMinutes:[0,0,0,0,0,0,0],overrides:{},platforms:['HUB Capture'],activities:[],receipts:[],timer:null});
-export function localDate(d = new Date()):string { const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d); const get=(key:string)=>parts.find(p=>p.type===key)!.value; return `${get('year')}-${get('month')}-${get('day')}`; }
+const localDayFormatter = new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'});
+export function localDate(d = new Date()):string { const parts=localDayFormatter.formatToParts(d); const get=(key:string)=>parts.find(p=>p.type===key)!.value; return `${get('year')}-${get('month')}-${get('day')}`; }
 export function validDate(d:string) { if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) throw new Error('Data inválida.'); const parsed=new Date(d+'T12:00:00Z'); if (!Number.isFinite(parsed.valueOf()) || parsed.toISOString().slice(0,10)!==d) throw new Error('Data inválida.'); return d; }
 function minutes(n:number) { if(!Number.isInteger(n)||n<0||n>1440) throw new Error('Meta inválida: 0 a 1440 minutos.'); return n; }
 function validateActivity(a:Activity) { validDate(a.date); if(!a.id||!a.platform.trim()||!a.title.trim()||!Number.isSafeInteger(a.seconds)||a.seconds<=0||a.seconds>86400||a.status!=='submitted'||a.receiptId) throw new Error('Atividade inválida.'); if(a.expectedCents!==null)cents(a.expectedCents); }

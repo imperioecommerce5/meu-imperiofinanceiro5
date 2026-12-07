@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   Award,
   Crown,
@@ -7,44 +7,54 @@ import {
   LockKeyhole,
   Check,
 } from "lucide-react";
-import { Finance, today, monthDate } from "./model";
+import { Finance, type Entry, monthDate } from "./model";
 import { familyEvolution } from "./evolution";
+
+import { dueLabel, type FamilyPlanning } from "./planning";
 
 export function FamilyProfile({
   f,
   cash,
-  hidden,
+  hidden, asOf, plan, onChoose,
 }: {
   f: Finance;
   cash: (n: number) => string;
   hidden: boolean;
+  asOf: string;
+  plan: FamilyPlanning;
+  onChoose: (e: Entry) => void;
 }) {
-  const evolution = familyEvolution(f);
-  const thisMonth = evolution.history.find((m) => m.month === today().slice(0, 7));
-  const [selected, setSelected] = useState(today().slice(0, 7));
+  const evolution = useMemo(() => familyEvolution(f, asOf), [f, asOf]);
+  const thisMonth = evolution.history.find((m) => m.month === asOf.slice(0, 7));
+  const [selected, setSelected] = useState(asOf.slice(0, 7));
   const [period, setPeriod] = useState(6);
   const [medal, setMedal] = useState<string | null>(null);
-  const history = Array.from({ length: period }, (_, i) => {
-    const month = monthDate(`${today().slice(0, 7)}-01`, i - period + 1).slice(
-      0,
-      7,
-    );
-    return (
-      evolution.history.find((m) => m.month === month) || {
-        month,
-        income: 0,
-        expense: 0,
-        saved: 0,
-        xp: 0,
-        completed: month < today().slice(0, 7),
-      }
-    );
-  });
+  const firstMonth = monthDate(asOf.slice(0, 7) + "-01", 1 - period).slice(0, 7);
+  const history = evolution.history.filter(m => m.month >= firstMonth);
+  const nextBill = plan.pending[0];
+  const health = { attention: "Atenção", recovery: "Recuperação", stable: "Estabilidade" }[plan.health];
   const active =
     history.find((m) => m.month === selected) || history[history.length - 1];
   const max = Math.max(1, ...history.map((m) => m.saved));
   return (
     <>
+      <section className="panel family-health">
+        <header><h2>Saúde financeira familiar</h2><span className={`health-label ${plan.health}`}>{health}</span></header>
+        <p>{plan.overdue ? "Há contas vencidas. Comece pela mais antiga." : plan.margin < 0 ? "O saldo disponível não cobre os compromissos." :
+          plan.health === "recovery" ? "A margem para novos gastos está curta." : "O saldo cobre as contas e ainda há margem."}</p>
+        <dl className="planning-metrics">
+          <div><dt>Saldo fora das reservas</dt><dd>{cash(plan.available)}</dd></div>
+          <div><dt>Compromissos pendentes</dt><dd>{cash(plan.total)}</dd></div>
+          <div><dt>{plan.margin < 0 ? "Falta para cobrir as contas" : "Livre após as contas"}</dt><dd>{cash(Math.abs(plan.margin))}</dd></div>
+        </dl>
+        <small>O cálculo separa os patrimônios e a reserva Mercado Livre antes de descontar as contas.</small>
+      </section>
+      <section className="panel family-mission">
+        <p className="eyebrow">MISSÃO DA FAMÍLIA</p><h2>Zerar dívidas</h2>
+        {nextBill ? <><p>Próxima prioridade · {dueLabel(nextBill.date, asOf)}</p>
+          <button type="button" className="secondary" onClick={() => onChoose(nextBill)}>{nextBill.description} · {cash(nextBill.cents)}</button>
+        </> : <p>Nenhum compromisso pendente registrado.</p>}
+      </section>
       <section className="family-rank panel">
         <div className="rank-emblem" aria-hidden="true">
           <Crown size={34} strokeWidth={1.3} />
@@ -79,8 +89,8 @@ export function FamilyProfile({
         <div className="panel family-chart">
           <header className="section-heading">
             <div>
-              <h2>Valores destinados aos patrimônios</h2>
-              <p>Entradas e transferências para as reservas protegidas</p>
+              <h2>Evolução financeira mensal</h2>
+              <p>O gráfico mostra quanto foi destinado aos patrimônios.</p>
             </div>
             <div className="period-switch" aria-label="Período do gráfico">
               {[6, 12].map((n) => (
@@ -94,12 +104,14 @@ export function FamilyProfile({
               ))}
             </div>
           </header>
+          {active ? <>
           <div className="chart-reading" aria-live="polite">
             <small>
               {active.month.split("-").reverse().join("/")}{" "}
               {active.completed ? "" : "· Em andamento"}
             </small>
-            <strong>{cash(active.saved)}</strong>
+            <strong>{cash(active.saved)} nos patrimônios</strong>
+            <span>Entradas pessoais {cash(active.income)} · Saídas pagas {cash(active.expense)}</span>
             <span>
               {active.xp} XP{" "}
               {active.completed ? "no mês" : "· Apuração ao concluir o mês"}
@@ -134,11 +146,8 @@ export function FamilyProfile({
               ))}
             </div>
           )}
-          <p className="muted">
-            Toque em um mês para consultar. Inclui transferências do Mercado Livre
-            para os patrimônios, sem tratá-las como novas receitas. Meses sem
-            registros aparecem com zero e não comprovam ausência de atividade.
-          </p>
+          <p className="muted">Toque em um mês para ver as movimentações registradas.</p>
+          </> : <p className="muted">Nenhuma movimentação registrada neste período.</p>}
         </div>
         <div className="panel insights-panel">
           <header className="section-heading">
@@ -160,13 +169,8 @@ export function FamilyProfile({
           ))}
         </div>
       </section>
-      <section className="panel">
-        <header className="section-heading">
-          <div>
-            <h2>Nossas conquistas</h2>
-            <p>Organização e constância, um mês de cada vez.</p>
-          </div>
-        </header>
+      <details className="panel family-achievements">
+        <summary>Nossas conquistas <small>{evolution.medals.filter(m => m.unlocked).length} de {evolution.medals.length}</small></summary>
         <div className="achievement-grid">
           {evolution.medals.map((m, i) => {
             const Icon = [ShieldCheck, Award, Crown, Check][i];
@@ -195,7 +199,7 @@ export function FamilyProfile({
             );
           })}
         </div>
-      </section>
+      </details>
       <details className="panel rank-rules">
         <summary>Como funciona nossa evolução?</summary>
         <p>
