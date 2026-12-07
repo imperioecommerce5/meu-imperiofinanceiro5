@@ -51,6 +51,13 @@ export function daily(p:Production,date:string){validDate(date);let incoming=0;
  if(scheduledDay(p,date)){const chain:string[]=[];let prev=nextGoalDay(p,date,-1);while(p.carryDays?.[prev]){chain.push(prev);prev=nextGoalDay(p,prev,-1);}for(const d of chain.reverse())incoming=Math.max(0,baseGoal(p,d)+incoming-worked(p,d));}
  const baseSeconds=baseGoal(p,date),goalSeconds=baseSeconds+incoming,workedSeconds=worked(p,date),deficitSeconds=Math.max(0,goalSeconds-workedSeconds),carried=!!p.carryDays?.[date];
  return {baseSeconds,incomingSeconds:incoming,goalSeconds,workedSeconds,deficitSeconds,carried,remainingSeconds:carried?0:deficitSeconds,progress:goalSeconds?Math.min(1,workedSeconds/goalSeconds):0};}
+// Shared productivity thermometer for the daily ring and calendar.
+export function goalIndicator(stats:Pick<ReturnType<typeof daily>,'goalSeconds'|'workedSeconds'|'carried'>,date:string,today=localDate()){
+ const {goalSeconds,workedSeconds,carried}=stats;
+ const percent=goalSeconds?Math.min(100,Math.floor(workedSeconds/goalSeconds*100)):0;
+ const status=carried?'carried':!goalSeconds?'off':date>today?'future':workedSeconds>=goalSeconds?'done':workedSeconds>=goalSeconds/2?'partial':'missed';
+ return {percent,status} as const;
+}
 export const activeWithdrawals=(p:Production)=>(p.withdrawals??[]).filter(w=>!w.reversedOn);
 export const activeConfirmation=(p:Production,id:string)=>(p.captureReceipts??[]).find(r=>r.activityId===id&&!r.reversedOn);
 export function paidFor(p:Production,id:string){return safeSum(activeWithdrawals(p).flatMap(w=>w.parts.filter(x=>x.activityId===id).map(x=>x.cents)));}

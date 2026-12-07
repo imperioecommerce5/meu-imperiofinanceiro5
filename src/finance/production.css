@@ -78,3 +78,17 @@
 @keyframes ipc-enter{from{opacity:0;scale:.97}to{opacity:1;scale:1}}
 @media(max-height:420px){.ipc-keys button{height:32px}.ipc-heading{padding-top:2px}.ipc-grip,.ip-floating-calculator .ipc-min{min-height:32px;height:32px}.ipc-number{font-size:23px}.ipc-display{padding-top:3px}.ipc-keys{gap:4px;padding-top:5px}}
 @media(prefers-reduced-motion:reduce){.ipc-panel{animation:none!important}.ip-floating-calculator button:active{scale:1}}
+
+/* Productivity thermometer: shared colors, no changes to layout or financial statuses. */
+.ip-captures [data-progress="missed"]{--ip-goal-color:var(--appearance-danger,#d75c56)}
+.ip-captures [data-progress="partial"]{--ip-goal-color:var(--appearance-warn,#b58f35)}
+.ip-captures [data-progress="done"]{--ip-goal-color:var(--ip-positive,#27996a)}
+.ip-captures [data-progress="carried"]{--ip-goal-color:var(--blue,#4787c5)}
+.ip-captures [data-progress="off"],.ip-captures [data-progress="future"]{--ip-goal-color:var(--ip-muted)}
+.ip-captures .ip-goal .ip-ring-fill{stroke:var(--ip-goal-color,var(--ip-muted))}
+.ip-captures .ip-goal .ip-goal-percent,.ip-captures .ip-goal .ip-goal-status{color:var(--ip-goal-color,var(--ip-muted))}
+.ip-captures .ip-goal:not([data-progress="off"]):not([data-progress="future"]) .ip-ring-track{stroke:color-mix(in srgb,var(--ip-goal-color) 20%,var(--border))}
+.ip-captures .ip-day.done small,.ip-captures .ip-day.partial small,.ip-captures .ip-day.missed small,.ip-captures .ip-day.carried small{color:inherit;font-weight:700}
+.ip-captures .ip-day.selected{outline-color:var(--text)}
+.ip-captures .ip-thermometer-legend span{display:inline-flex;align-items:center;gap:5px}
+.ip-captures .ip-thermometer-legend i{width:8px;height:8px;border-radius:50%;background:var(--ip-goal-color);flex:none}
