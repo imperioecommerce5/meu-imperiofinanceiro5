@@ -96,6 +96,8 @@ export default function MarketCenter({
     notify(
       {
         produto: "Produto salvo",
+        custoProduto: "Custo salvo",
+        catalogoML: "Catálogo ML salvo",
         excluir: "Cadastro excluído",
         estoque: "Estoque atualizado",
         pedido: "Venda registrada e estoque atualizado",
@@ -175,6 +177,10 @@ export default function MarketCenter({
                     Movimentar
                   </button>
                 )}
+                <button className="m-btn" onClick={()=>show({tipo:"catalogoML"})}>
+                  <Upload size={16} />
+                  Importar catálogo ML
+                </button>
                 <button className="m-btn primary" onClick={() => novo()}>
                   <Plus size={19} />
                   Novo produto
@@ -230,6 +236,7 @@ export default function MarketCenter({
               grupo,
               setGrupo,
             }}
+            custoProduto={p=>show({tipo:"custoProduto",p})}
             openReserve={() => back(true)}
           />
         ) : page === 1 ? (

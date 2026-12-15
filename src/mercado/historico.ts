@@ -3,6 +3,8 @@ export type LinhaML = {
   data: string;
   produto: string;
   anuncio: string;
+  variacao?: string;
+  sku?: string;
   qtd: number;
   bruto: number | null;
   liquido: number | null;
@@ -34,11 +36,12 @@ export function lerHistorico(input: unknown): HistoricoML {
     if (!r || typeof r.id !== "string" || !/^\d{8,30}$/.test(r.id) || !date(r.data) || r.data < de || r.data > ate ||
       !text(r.produto,180) || !text(r.anuncio,35,true) || !integer(r.qtd,1) || r.qtd > 10000 ||
       !money(r.bruto) || !money(r.liquido) || !text(r.modalidade,45) || !text(r.situacao,140) ||
+      (r.variacao!==undefined&&!text(r.variacao,140,true)) || (r.sku!==undefined&&!text(r.sku,80,true)) ||
       typeof r.cancelado !== "boolean" || seen.has(r.id))
       throw Error("Há uma venda repetida ou com dados inválidos.");
     seen.add(r.id);
     const { id,data,produto,anuncio,qtd,bruto,liquido,modalidade,situacao,cancelado } = r;
-    return { id,data,produto,anuncio,qtd,bruto,liquido,modalidade,situacao,cancelado };
+    return { id,data,produto,anuncio,qtd,bruto,liquido,modalidade,situacao,cancelado, ...(r.variacao?{variacao:r.variacao}:{}), ...(r.sku?{sku:r.sku}:{}) };
   }) };
 }
 export function juntarHistorico(before: HistoricoML | undefined, incoming: HistoricoML): HistoricoML {

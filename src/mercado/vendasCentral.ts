@@ -1,4 +1,5 @@
-import { contribuicao, diasAtras, type Central, type Pedido } from "./core";
+import { acharCadastroML, anuncioML } from "./catalogoML";
+import { contribuicao, diasAtras, type Central, type Pedido, type Produto } from "./core";
 
 export type VendaCentral = {
   id: string; ref: string; produto: string; data: string; canal: string; qtd: number;
@@ -8,6 +9,11 @@ export type VendaCentral = {
 export function consolidarVendas(d: Central) {
   const catalogo = new Map(d.produtos.map(p => [p.id,{id:p.id,nome:p.nome,sku:p.sku,estoque:p}]));
   const normalize = (s: string) => s.trim().toLocaleLowerCase("pt-BR");
+  const porAnuncio = new Map<string,Produto[]>();
+  for(const p of d.produtos) if(p.mercadoLivre){
+    const a=anuncioML(p.mercadoLivre.anuncio), v=porAnuncio.get(a)??[];
+    v.push(p);porAnuncio.set(a,v);
+  }
   const porNome = new Map<string,{id:string;nome:string;sku:string;estoque:Central["produtos"][number]} | undefined>();
   for (const p of catalogo.values()) {
     const k = normalize(p.nome);
@@ -22,10 +28,13 @@ export function consolidarVendas(d: Central) {
   for (const r of d.historicoML?.linhas ?? []) {
     if (d.pedidos.some(p=>p.ref===r.id || p.id===r.id)) continue;
     const nome = normalize(r.produto);
-    const produto = porNome.get(nome)?.id ?? ("ml:" + (r.anuncio || nome));
+    const vinculado=acharCadastroML(porAnuncio,r.anuncio,r.variacao,r.sku);
+    const modoLegado=porAnuncio.has(anuncioML(r.anuncio))?undefined:porNome.get(nome);
+    const produto = vinculado?.id ?? modoLegado?.id ?? ("ml:" + (r.anuncio || nome));
+    const custo=vinculado?.custo ?? null;
     if (!produtos.has(produto)) produtos.set(produto,{id:produto,nome:r.produto,sku:r.anuncio});
     vendas.push({id:"ml:"+r.id,ref:"ML "+r.id.slice(-8),produto,data:r.data,canal:canal(r.modalidade),qtd:r.qtd,
-      bruto:r.bruto,liquido:r.liquido,contribuicao:null,status:r.cancelado?"Cancelado":r.situacao,cancelado:r.cancelado});
+      bruto:r.bruto,liquido:r.liquido,contribuicao:custo!==null&&r.liquido!==null ? r.liquido-r.qtd*custo : null,status:r.cancelado?"Cancelado":r.situacao,cancelado:r.cancelado});
   }
   return {produtos,vendas};
 }

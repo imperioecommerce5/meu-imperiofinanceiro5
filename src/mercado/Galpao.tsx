@@ -271,6 +271,7 @@ export function Galpao({
   cash,
   reserve,
   openReserve,
+  custoProduto,
   novo,
   mover,
   vender,
@@ -284,6 +285,7 @@ export function Galpao({
   cash: Cash;
   reserve: number;
   openReserve: () => void;
+  custoProduto: (p:Produto) => void;
   novo: (p?: Produto, pos?: number) => void;
   mover: (p?: Produto) => void;
   vender: (p?: Produto) => void;
@@ -300,7 +302,8 @@ export function Galpao({
   const qtd = d.produtos.reduce((a, p) => a + total(p), 0),
     full = d.produtos.reduce((a, p) => a + p.full, 0),
     baixo = d.produtos.filter((p) => total(p) <= p.minimo);
-  const valor = d.produtos.reduce((a, p) => a + total(p) * p.custo, 0);
+  const faltamCustos = d.produtos.some(p=>total(p)>0 && p.custo===null);
+  const valor = faltamCustos ? null : d.produtos.reduce((a, p) => a + total(p) * (p.custo ?? 0), 0);
   const setores = Math.max(
     1,
     ...d.produtos.map((p) => Math.floor(p.pos / 9) + 1),
@@ -581,6 +584,7 @@ export function Galpao({
                     {cash(p.custo)} / {cash(p.preco)}
                   </b>
                 </p>
+                <button className="m-btn" onClick={()=>custoProduto(p)}>{p.custo===null?"Informar custo":"Editar custo"}</button>
                 <p className="m-row">
                   Estoque mínimo<b>{p.minimo} un.</b>
                 </p>

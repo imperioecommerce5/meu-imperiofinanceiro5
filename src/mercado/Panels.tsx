@@ -554,7 +554,7 @@ export function Results({
       <small>
         Período até hoje, com os dias sem venda. Contribuição é o faturamento
         menos custo das unidades e descontos registrados. Pedidos cancelados
-        ficam fora dos cálculos. Sem custo confirmado, a contribuição e a margem aparecem como “—”.
+        ficam fora dos cálculos. Nas vendas vinculadas do Mercado Livre, contribuição é o líquido do relatório menos o custo unitário cadastrado × quantidade; margem é a contribuição dividida pelo bruto. Sem custo ou líquido informado, aparece “—”.
       </small>
     </section>
   );

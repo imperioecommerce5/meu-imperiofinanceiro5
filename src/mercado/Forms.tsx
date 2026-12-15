@@ -18,9 +18,12 @@ import {
 } from "./core";
 import { Dialog, NumberBox, simbolos, read, type Cash, num, pct } from "./ui";
 import { colunas, importar, pedidoImperinho } from "./importar";
+import { lerCatalogoML, type CatalogoML } from "./catalogoML";
 
 export type Modal =
   | { tipo: "produto"; p?: Produto; pos?: number; estudo?: Estudo }
+  | { tipo: "custoProduto"; p: Produto }
+  | { tipo: "catalogoML" }
   | { tipo: "estoque" | "pedido"; p?: Produto }
   | { tipo: "estudo"; e?: Estudo }
   | { tipo: "importar" | "imperinho" }
@@ -67,6 +70,7 @@ export function Forms({
     [reading, wait] = useState(false),
     [copied, copy] = useState(false);
   const [before] = useState(d.revision);
+  const [catalogo,setCatalogo]=useState<CatalogoML|null>(null);
   async function run(op: Operacao) {
     if (before !== d.revision) {
       err(
@@ -82,6 +86,37 @@ export function Forms({
     }
   }
   const props = { busy: busy || reading, close, error };
+  if (m.tipo === "catalogoML") {
+    return <Dialog {...props} wide title="Importar catálogo ML" label="Confirmar cadastro"
+      submit={catalogo?()=>run({tipo:"catalogoML",catalogo}):undefined}>
+      <p>Vincule produtos pelo ID do anúncio e da variação. A atualização mantém os custos já cadastrados e não altera o saldo de estoque.</p>
+      <label className="m-upload"><FileUp size={23} />{reading?"Lendo arquivo…":"Escolher arquivo JSON do catálogo"}
+        <input type="file" accept=".json,application/json" disabled={reading} onChange={async e=>{
+          const file=e.target.files?.[0];e.target.value="";if(!file)return;
+          setCatalogo(null);err("");wait(true);
+          try{
+            if(file.size>2*1024*1024)throw Error("O arquivo precisa ter até 2 MB.");
+            setCatalogo(lerCatalogoML(JSON.parse(await file.text())));
+          }catch(ex){err((ex as Error).message);}finally{wait(false);}
+        }} />
+      </label>
+      {catalogo&&<><p><b>{catalogo.produtos.length} produtos e variações</b> prontos para cadastrar ou atualizar.</p>
+        <div className="m-table"><table><thead><tr><th>SKU</th><th>Produto</th><th>Anúncio</th></tr></thead>
+          <tbody>{catalogo.produtos.map(p=><tr key={p.sku}><td>{p.sku}</td><td>{p.nome}</td><td>{p.anuncio}</td></tr>)}</tbody>
+        </table></div></>}
+    </Dialog>;
+  }
+  if (m.tipo === "custoProduto") {
+    const p=m.p;
+    return <Dialog {...props} title="Custo do produto" label="Salvar custo" submit={ev=>{
+      const {str,cents}=read(ev);
+      run({tipo:"custoProduto",id:p.id,custo:str("custo")?cents("custo"):null});
+    }}>
+      <p><b>{p.nome}</b> · {p.sku}</p>
+      <NumberBox title="Custo unitário (R$)" name="custo" kind="cash" value={p.custo} optional />
+      <small>Deixe em branco se ainda não souber. Para vendas do Mercado Livre vinculadas a este SKU, o cálculo usa o líquido do pedido menos o custo por unidade × quantidade. Se o custo variou no passado, o resultado histórico usa o custo cadastrado hoje.</small>
+    </Dialog>;
+  }
   if (m.tipo === "produto") {
     const { p, estudo } = m;
     const pos = m.pos ?? p?.pos ?? vaga(d);
@@ -98,7 +133,8 @@ export function Forms({
           nome: str("nome"),
           sku: str("sku"),
           icone: str("icone"),
-          custo: cents("custo"),
+          custo: str("custo") ? cents("custo") : null,
+          ...(p?.mercadoLivre?{mercadoLivre:p.mercadoLivre}:{}),
           preco: cents("preco"),
           minimo: n("minimo"),
           local: n("local"),
@@ -150,6 +186,7 @@ export function Forms({
             name="custo"
             kind="cash"
             value={p?.custo ?? estudo?.custo ?? null}
+            optional
           />
           <NumberBox
             title="Venda unitária (R$)"
@@ -200,7 +237,7 @@ export function Forms({
         )}
         <small>
           {p
-            ? "Para alterar quantidades, use Movimentar. O custo das vendas anteriores será mantido."
+            ? "Para alterar quantidades, use Movimentar. O custo registrado em vendas manuais anteriores será mantido."
             : "O cadastro é interno. Estoque e vendas ficam separados do saldo familiar."}
         </small>
       </Dialog>
@@ -338,7 +375,7 @@ export function Forms({
                 A liberar <b>{cash(preco * qt - desconto)}</b>
               </span>
               <span>
-                Contribuição <b>{cash((preco - p.custo) * qt - desconto)}</b>
+                Contribuição <b>{cash(p.custo===null?null:(preco - p.custo) * qt - desconto)}</b>
               </span>
             </div>
           </>

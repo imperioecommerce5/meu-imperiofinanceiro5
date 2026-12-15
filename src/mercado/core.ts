@@ -1,3 +1,4 @@
+import { cadastrarCatalogo, identidadeML, type CatalogoML, type IdentidadeML } from "./catalogoML";
 import { lerHistorico, juntarHistorico, type HistoricoML } from "./historico";
 // O galpão registra unidades e centavos. Nenhuma operação produz um lançamento familiar.
 export const canais = ["Agência", "Flex", "Full"] as const;
@@ -9,10 +10,11 @@ export type Produto = {
   local: number;
   full: number;
   pos: number;
-  custo: number;
+  custo: number | null;
   preco: number;
   minimo: number;
   icone: string;
+  mercadoLivre?: IdentidadeML;
 };
 export type Fluxo =
   | "Entrada"
@@ -39,7 +41,7 @@ export type Pedido = {
   canal: Canal;
   qtd: number;
   bruto: number;
-  custo: number;
+  custo: number | null;
   descontos: number;
   status: "A liberar" | "Liberado" | "Cancelado";
 };
@@ -70,6 +72,8 @@ export type Central = {
 };
 export type Operacao =
   | { tipo: "produto"; item: Produto }
+  | { tipo: "custoProduto"; id: string; custo: number | null }
+  | { tipo: "catalogoML"; catalogo: CatalogoML }
   | { tipo: "excluir"; id: string }
   | {
       tipo: "estoque";
@@ -177,13 +181,14 @@ export function validar(d: Central) {
   if (!unicos(pedidos.map((p) => p.id)) || !unicos(estudos.map((p) => p.id)))
     falha("Registro duplicado.");
   const ids = new Set(produtos.map((p) => p.id));
+  if (!unicos(produtos.flatMap(p=>p.mercadoLivre ? [identidadeML(p.mercadoLivre)] : []))) falha("Anúncio e variação repetidos.");
   for (const p of produtos) {
     if (
       typeof p.icone !== "string" ||
       !p.nome.trim() ||
       !p.sku.trim() ||
       !unidades(p.pos) ||
-      !valor(p.custo) ||
+      (p.custo !== null && !valor(p.custo)) ||
       !valor(p.preco) ||
       p.preco <= 0 ||
       ![p.local, p.full, p.minimo].every(unidades)
@@ -199,7 +204,7 @@ export function validar(d: Central) {
       v.qtd < 1 ||
       !valor(v.bruto) ||
       !v.bruto ||
-      !valor(v.custo) ||
+      (v.custo !== null && !valor(v.custo)) ||
       !valor(v.descontos) ||
       !["Cancelado", "Liberado", "A liberar"].includes(v.status)
     )
@@ -251,6 +256,8 @@ export function aplicar(
     });
   }
   switch (op.tipo) {
+    case "catalogoML": cadastrarCatalogo(d, op.catalogo); break;
+    case "custoProduto": obter(op.id).custo=op.custo; break;
     case "produto": {
       const p = op.item,
         antigo = d.produtos.find((x) => x.id === p.id);
@@ -301,7 +308,7 @@ export function aplicar(
         diasAtras(v.data, 0) !== v.data
       )
         falha("Informe a data da venda até hoje.");
-      d.pedidos.unshift({ ...v, custo: p.custo * v.qtd, status: "A liberar" });
+      d.pedidos.unshift({ ...v, custo: p.custo === null ? null : p.custo * v.qtd, status: "A liberar" });
       mover(
         p,
         "Venda",
@@ -346,7 +353,7 @@ export function aplicar(
   d.revision = crypto.randomUUID();
   return d;
 }
-export const contribuicao = (v: Pedido) => v.bruto - v.custo - v.descontos;
+export const contribuicao = (v: Pedido) => v.custo === null ? null : v.bruto - v.custo - v.descontos;
 export function resumo(d: Central, dia: string, produto?: string, janela = 30) {
   const inicio = diasAtras(dia, janela - 1);
   const lista = d.pedidos.filter(
@@ -367,7 +374,7 @@ export function resumo(d: Central, dia: string, produto?: string, janela = 30) {
     pendente = 0;
   for (const v of lista) {
     bruto += v.bruto;
-    resultado += contribuicao(v);
+    resultado += contribuicao(v) ?? 0;
     qtd += v.qtd;
     if (v.status === "A liberar") pendente += v.bruto - v.descontos;
     const ponto = porData.get(v.data);

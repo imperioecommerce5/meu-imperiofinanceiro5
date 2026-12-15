@@ -212,9 +212,9 @@ export function estoqueCSV(produtos: Produto[]) {
       total(p),
       p.minimo,
       situacao(p),
-      reais(p.custo),
+      p.custo===null?"":reais(p.custo),
       reais(p.preco),
-      reais(p.custo * total(p)),
+      p.custo===null?"":reais(p.custo * total(p)),
     ].join(";"),
   );
   return (

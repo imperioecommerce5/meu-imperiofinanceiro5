@@ -81,7 +81,7 @@ export function exemplo(dia: string): Central {
       qtd,
       canal: canais[i % 2],
       bruto: qtd * p.preco,
-      custo: qtd * p.custo,
+      custo: qtd * (p.custo ?? 0),
       descontos: Math.round(qtd * p.preco * 0.19) + 675,
       status: i < 6 ? "A liberar" : "Liberado",
     });
