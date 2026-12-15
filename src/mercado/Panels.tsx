@@ -330,11 +330,11 @@ export function Orders({
           ))}
         </div>
       </div>
-      <div className="m-card m-table">
+      <div className="m-card m-order-list">
         {lista.length ? (
-          <table>
-            <thead>
-              <tr>
+          <div className="m-table"><table className="m-card-table" role="table" aria-label="Pedidos">
+            <thead role="rowgroup">
+              <tr role="row">
                 {[
                   "Pedido",
                   "Produto",
@@ -345,31 +345,31 @@ export function Orders({
                   "Status",
                   "Ações",
                 ].map((s) => (
-                  <th key={s}>{s}</th>
+                  <th scope="col" key={s}>{s}</th>
                 ))}
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {lista.map((v) => {
                 const p = produtos.get(v.produto)!;
                 const manual = v.manual;
                 return (
-                  <tr key={v.id}>
-                    <td>
+                  <tr role="row" key={v.id}>
+                    <td role="cell" className="m-order-ref">
                       <b>{v.ref}</b>
                       <small>{v.data.split("-").reverse().join("/")}</small>
                     </td>
-                    <td>
+                    <td role="cell" className="m-card-table-title">
                       <b>{p.nome}</b>
                       <small>
                         {num(v.qtd)} un. · {p.sku}
                       </small>
                     </td>
-                    <td>{v.canal}</td>
-                    <td>{cash(v.bruto)}</td>
-                    <td>{cash(v.liquido)}</td>
-                    <td>{cash(v.contribuicao)}</td>
-                    <td>
+                    <td role="cell" data-label="Envio">{v.canal}</td>
+                    <td role="cell" data-label="Bruto">{cash(v.bruto)}</td>
+                    <td role="cell" data-label="Após descontos">{cash(v.liquido)}</td>
+                    <td role="cell" data-label="Contribuição">{cash(v.contribuicao)}</td>
+                    <td role="cell" data-label="Status">
                       <span
                         className={
                           "m-badge " +
@@ -383,7 +383,7 @@ export function Orders({
                         {v.status}
                       </span>
                     </td>
-                    <td>
+                    <td role="cell" className="m-order-actions" data-empty={!manual || v.cancelado || undefined}>
                       <div className="m-actions">
                         {manual && v.status === "A liberar" && (
                           <button
@@ -407,7 +407,7 @@ export function Orders({
                 );
               })}
             </tbody>
-          </table>
+          </table></div>
         ) : (
           <Empty title="Nenhum pedido para exibir" />
         )}
@@ -459,6 +459,15 @@ export function Results({
   const filter=(label:string,value:string,setValue:(v:string)=>void,options: [string,string][]) => <label className="result-filter">
     <span>{label}</span><select aria-label={label} value={value} onChange={e=>setValue(e.target.value)}>
       {options.map(([key,name])=><option key={key} value={key}>{name}</option>)}</select></label>;
+  // Retain daily detail on desktop; summarize into at most seven date bands on narrow screens.
+  const bandDays = Math.max(1, Math.ceil(period / 7));
+  const bands = r.volumes.filter((_, i) => i % bandDays === 0).map((first, i) => {
+    const band = r.volumes.slice(i * bandDays, (i + 1) * bandDays);
+    const qtd = band.reduce((sum, day) => sum + day.qtd, 0);
+    return { key: first.data, qtd, label: dataBR(first.data),
+      range: band.length > 1 ? `${dataBR(first.data)} a ${dataBR(band[band.length - 1].data)}` : dataBR(first.data) };
+  });
+  const bandMax = Math.max(3, ...bands.map(band => band.qtd));
   const active=[produtos.find(p=>p.id===id)?.nome,channel,payment].filter(Boolean);
   return (
     <section className="m-stack">
@@ -490,7 +499,7 @@ export function Results({
           <h2>Unidades vendidas</h2>
           <b className="gold">{r.qtd} un.</b>
         </div>
-        <div className="m-bars result-bars" aria-label="Unidades por dia" style={{gridTemplateColumns:`repeat(${period},minmax(${period>30?10:18}px,1fr))`}}>
+        <div className="m-bars result-bars result-bars-daily" aria-label="Unidades por dia" style={{gridTemplateColumns:`repeat(${period},minmax(${period>30?10:18}px,1fr))`}}>
           {r.volumes.map((v, i) => (
             <div key={i} title={dataBR(v.data) + " · " + v.qtd + " un."}>
               <b>{v.qtd}</b>
@@ -502,6 +511,16 @@ export function Results({
               </small>
             </div>
           ))}
+        </div>
+        <div className="result-mobile-graph">
+          <div className="m-bars result-bars-portrait" role="list" aria-label={bandDays === 1 ? "Unidades por dia" : "Unidades por intervalo"}>
+            {bands.map(({ key, qtd, label, range }) => (
+              <div key={key} role="listitem" aria-label={`${range}: ${num(qtd)} un.`} title={`${range}: ${num(qtd)} un.`}>
+                <b>{num(qtd)}</b><i style={{height: Math.max(1, (110 * qtd) / bandMax)}}/><small>{label}</small>
+              </div>
+            ))}
+          </div>
+          {bandDays > 1 && <small>Colunas de até {bandDays} dias · data inicial abaixo de cada coluna</small>}
         </div>
       </div>
       <section className="m-card result-products" aria-labelledby="result-products-title">

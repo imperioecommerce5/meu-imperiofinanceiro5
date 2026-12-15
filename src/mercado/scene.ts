@@ -513,7 +513,7 @@ if(epoca==="natal"){
   }
   const paint = renderer ? null : software(canvas, scene, parts, highlights);
   for (const p of parts) p.o.removeFromParent();
-  const compact = matchMedia("(max-width: 600px)");
+  const compact = matchMedia("(max-width: 620px)");
   const pointer = new T.Vector2(),
     ray = new T.Raycaster(),
     home = new T.Vector3(0, compact.matches ? 2.665 : 1.52, 0),

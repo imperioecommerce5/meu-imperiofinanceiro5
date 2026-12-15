@@ -101,8 +101,13 @@ export function Forms({
         }} />
       </label>
       {catalogo&&<><p><b>{catalogo.produtos.length} produtos e variações</b> prontos para cadastrar ou atualizar.</p>
-        <div className="m-table"><table><thead><tr><th>SKU</th><th>Produto</th><th>Anúncio</th></tr></thead>
-          <tbody>{catalogo.produtos.map(p=><tr key={p.sku}><td>{p.sku}</td><td>{p.nome}</td><td>{p.anuncio}</td></tr>)}</tbody>
+        <div className="m-table"><table className="m-card-table" role="table" aria-label="Prévia do catálogo">
+          <thead role="rowgroup"><tr role="row"><th scope="col">SKU</th><th scope="col">Produto</th><th scope="col">Anúncio</th></tr></thead>
+          <tbody role="rowgroup">{catalogo.produtos.map(p=><tr role="row" key={p.sku}>
+            <td role="cell" data-label="SKU">{p.sku}</td>
+            <td role="cell" className="m-card-table-title">{p.nome}</td>
+            <td role="cell" data-label="Anúncio">{p.anuncio}</td>
+          </tr>)}</tbody>
         </table></div></>}
     </Dialog>;
   }
@@ -613,26 +618,26 @@ export function Forms({
               produtos entram somente no Radar.
             </small>
             <div className="m-table">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Produto</th>
-                    <th>Venda</th>
-                    <th>Custo</th>
-                    <th>7 dias</th>
-                    <th>Anterior</th>
-                    <th>Projeção/dia</th>
+              <table className="m-card-table" role="table" aria-label="Prévia de análises">
+                <thead role="rowgroup">
+                  <tr role="row">
+                    <th scope="col">Produto</th>
+                    <th scope="col">Venda</th>
+                    <th scope="col">Custo</th>
+                    <th scope="col">7 dias</th>
+                    <th scope="col">Anterior</th>
+                    <th scope="col">Projeção/dia</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody role="rowgroup">
                   {items.map((i) => (
-                    <tr key={i.id}>
-                      <td>{i.nome}</td>
-                      <td>{cash(i.preco)}</td>
-                      <td>{cash(i.custo)}</td>
-                      <td>{num(i.atual)}</td>
-                      <td>{num(i.anterior)}</td>
-                      <td>{num(avaliar(i, channel).projecao, 2)}</td>
+                    <tr role="row" key={i.id}>
+                      <td role="cell" className="m-card-table-title">{i.nome}</td>
+                      <td role="cell" data-label="Venda">{cash(i.preco)}</td>
+                      <td role="cell" data-label="Custo">{cash(i.custo)}</td>
+                      <td role="cell" data-label="7 dias">{num(i.atual)}</td>
+                      <td role="cell" data-label="Anterior">{num(i.anterior)}</td>
+                      <td role="cell" data-label="Projeção/dia">{num(avaliar(i, channel).projecao, 2)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -678,26 +683,26 @@ export function Comparar({ e, cash }: { e: Estudo; cash: Cash }) {
         Projeção por dia <b>{num(avaliar(e, 0).projecao, 2)} un.</b>
       </p>
       <div className="m-table">
-        <table>
-          <thead>
-            <tr>
-              <th>Envio</th>
-              <th>Compra máx.</th>
-              <th>Contribuição</th>
-              <th>Margem</th>
+        <table className="m-card-table" role="table" aria-label="Comparação de envios">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th scope="col">Envio</th>
+              <th scope="col">Compra máx.</th>
+              <th scope="col">Contribuição</th>
+              <th scope="col">Margem</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup">
             {canais.map((c, j) => {
               const a = avaliar(e, j);
               return (
-                <tr key={c}>
-                  <td>{c}</td>
-                  <td>
+                <tr key={c} role="row">
+                  <td className="m-card-table-title" role="cell">{c}</td>
+                  <td role="cell" data-label="Compra máx.">
                     {a.teto != null && a.teto < 0 ? "Inviável" : cash(a.teto)}
                   </td>
-                  <td>{cash(a.sobra)}</td>
-                  <td>{pct(a.margem)}</td>
+                  <td role="cell" data-label="Contribuição">{cash(a.sobra)}</td>
+                  <td role="cell" data-label="Margem">{pct(a.margem)}</td>
                 </tr>
               );
             })}
