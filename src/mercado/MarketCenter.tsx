@@ -66,6 +66,15 @@ export default function MarketCenter({
     [channel, setChannel] = useState(0);
   const [modal, show] = useState<Modal | null>(null),
     [notice, notify] = useState("");
+  const [conexao,setConexao]=useState<{configured:boolean;connected:boolean;lastUpdate?:string|null}|null>(null);
+  useEffect(()=>{
+    if(demo)return;
+    const scope=new AbortController();
+    const read=()=>{if(document.visibilityState!=="hidden")void fetch("/api/mercado-livre?status=1",{signal:scope.signal})
+      .then(r=>r.ok?r.json():null).then(v=>{if(v&&!scope.signal.aborted)setConexao(v);}).catch(()=>{});};
+    read(); const timer=window.setInterval(read,45000);
+    return ()=>{scope.abort();window.clearInterval(timer);};
+  },[demo]);
   const d = useMemo(
     () => stored ?? (demo ? exemplo(date) : vazio()),
     [stored, demo, date],
@@ -152,6 +161,12 @@ export default function MarketCenter({
         </div>
       </header>
       <main className="m-wrap m-main">
+        {page>1 && !demo && conexao && <div className="m-state" role="status">
+          <i className={"m-dot "+(conexao.connected?"mint":"gold")}/>
+          {conexao.connected
+            ? conexao.lastUpdate ? "Mercado Livre conectado · Última atualização: "+new Date(conexao.lastUpdate).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo"}) : "Mercado Livre conectado · Aguardando atualização de pedidos"
+            : conexao.configured ? "Mercado Livre · Autorização pendente" : "Mercado Livre · Conexão ao vivo ainda não configurada"}
+        </div>}
         <div className="m-row m-heading">
           <div>
             <h1>{tabs[page][2]}</h1>

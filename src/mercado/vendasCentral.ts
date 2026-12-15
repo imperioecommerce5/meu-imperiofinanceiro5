@@ -41,7 +41,7 @@ export function medirVendas(vendas: VendaCentral[], dia: string, janela: number,
   const inicio = diasAtras(dia,janela-1);
   const volumes = Array.from({length:janela},(_,i)=>({data:diasAtras(inicio,-i),qtd:0}));
   const porData = new Map(volumes.map(v=>[v.data,v]));
-  const lista = vendas.filter(v=>!v.cancelado && v.data>=inicio && v.data<=dia && (!produto||v.produto===produto));
+  const lista = vendas.filter(v=>!v.cancelado && !["Aguardando pagamento","Pagamento em processamento","Parcialmente pago"].includes(v.status) && v.data>=inicio && v.data<=dia && (!produto||v.produto===produto));
   let bruto=0,resultado=0,qtd=0,pendente=0,liberado=0,liquido=0,custosCompletos=true,brutosCompletos=true;
   for(const v of lista){
     bruto+=v.bruto??0; brutosCompletos&&=v.bruto!==null;
