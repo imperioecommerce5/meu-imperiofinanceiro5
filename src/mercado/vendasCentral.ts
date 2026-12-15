@@ -1,4 +1,4 @@
-import { acharCadastroML, anuncioML } from "./catalogoML";
+import { acharCadastroML, anuncioML, anunciosML } from "./catalogoML";
 import { contribuicao, diasAtras, type Central, type Pedido, type Produto } from "./core";
 
 export type VendaCentral = {
@@ -11,8 +11,7 @@ export function consolidarVendas(d: Central) {
   const normalize = (s: string) => s.trim().toLocaleLowerCase("pt-BR");
   const porAnuncio = new Map<string,Produto[]>();
   for(const p of d.produtos) if(p.mercadoLivre){
-    const a=anuncioML(p.mercadoLivre.anuncio), v=porAnuncio.get(a)??[];
-    v.push(p);porAnuncio.set(a,v);
+    for(const a of anunciosML(p.mercadoLivre)){ const v=porAnuncio.get(a)??[];v.push(p);porAnuncio.set(a,v); }
   }
   const porNome = new Map<string,{id:string;nome:string;sku:string;estoque:Central["produtos"][number]} | undefined>();
   for (const p of catalogo.values()) {

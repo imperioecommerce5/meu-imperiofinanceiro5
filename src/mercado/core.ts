@@ -1,4 +1,4 @@
-import { cadastrarCatalogo, identidadeML, type CatalogoML, type IdentidadeML } from "./catalogoML";
+import { cadastrarCatalogo, identidadeML, validarAnunciosML, type CatalogoML, type IdentidadeML } from "./catalogoML";
 import { lerHistorico, juntarHistorico, type HistoricoML } from "./historico";
 // O galpão registra unidades e centavos. Nenhuma operação produz um lançamento familiar.
 export const canais = ["Agência", "Flex", "Full"] as const;
@@ -181,6 +181,7 @@ export function validar(d: Central) {
   if (!unicos(pedidos.map((p) => p.id)) || !unicos(estudos.map((p) => p.id)))
     falha("Registro duplicado.");
   const ids = new Set(produtos.map((p) => p.id));
+  validarAnunciosML(produtos);
   if (!unicos(produtos.flatMap(p=>p.mercadoLivre ? [identidadeML(p.mercadoLivre)] : []))) falha("Anúncio e variação repetidos.");
   for (const p of produtos) {
     if (

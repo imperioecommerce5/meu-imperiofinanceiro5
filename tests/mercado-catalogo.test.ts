@@ -38,3 +38,18 @@ test("não duplica venda ou atualiza por colisão de SKU incerta",()=>{
  assert.throws(()=>aplicar({...vazio(),produtos:[{...antigo,sku:"IMP-001",nome:"Outro"}]},
    {tipo:"catalogoML",catalogo:{produtos:[variante]}},day,"teste"),/outro cadastro/);
 });
+
+test("espelhos do anúncio compartilham um cadastro, custo e histórico sem duplicar o SKU",()=>{
+ const base=fixture();
+ base.historicoML!.linhas=[venda(1),venda(2,{anuncio:"MLB77365"})];
+ const item={...variante,variacao:"",skuAnterior:"0980",anunciosAlternativos:["MLB77365"]};
+ const op={tipo:"catalogoML" as const,catalogo:{produtos:[item]}};
+ const d=aplicar(base,op,day,"teste");
+ assert.equal(d.produtos.length,1);
+ assert.equal(d.produtos[0].id,"local-id");
+ assert.equal(d.produtos[0].local,2);
+ assert.deepEqual(consolidarVendas(d).vendas.map(v=>[v.produto,v.contribuicao]),[["local-id",5450],["local-id",5450]]);
+ const reaplicado=aplicar(d,{...op,catalogo:{produtos:[{...item,anunciosAlternativos:undefined}]}},day,"teste");
+ assert.deepEqual(reaplicado.produtos,d.produtos);
+ assert.throws(()=>aplicar(d,{...op,catalogo:{produtos:[{...outra,anuncio:"MLB88999",anunciosAlternativos:["MLB77365"]}]}},day,"teste"),/mais de um cadastro/);
+});

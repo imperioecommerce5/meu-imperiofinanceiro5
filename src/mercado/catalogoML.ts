@@ -1,6 +1,6 @@
 import type { Central, Produto } from "./core";
 
-type Anuncio = { anuncio:string; variacao:string; nomeVariacao?:string; skuAnterior?:string };
+type Anuncio = { anuncio:string; variacao:string; nomeVariacao?:string; skuAnterior?:string; anunciosAlternativos?:string[] };
 export type IdentidadeML = Anuncio;
 export type ProdutoCatalogoML = Anuncio & { sku:string; nome:string; preco:number };
 export type VariacaoHistoricaML = { id:string; variacao:string; sku:string };
@@ -8,6 +8,7 @@ export type CatalogoML = { produtos:ProdutoCatalogoML[]; variacoesHistoricas?:Va
 
 const norm = (v:string) => v.trim().toLocaleLowerCase("pt-BR");
 export const anuncioML = (v:string) => v.trim().toUpperCase().replace(/^MLB[ -]?/, "MLB");
+export const anunciosML = (v:IdentidadeML) => [v.anuncio,...(v.anunciosAlternativos??[])].map(anuncioML);
 export const identidadeML = ({anuncio,variacao}:IdentidadeML) => anuncioML(anuncio)+":"+variacao.trim();
 const campo = (v:unknown,n:number) => typeof v==="string" && v.trim().length<=n;
 export function lerCatalogoML(input:unknown):CatalogoML {
@@ -23,11 +24,19 @@ export function lerCatalogoML(input:unknown):CatalogoML {
       !campo(r.nome,180) || !r.nome.trim() ||
       !Number.isSafeInteger(r.preco) || r.preco<=0 || r.preco>1e12) throw Error("Confira o ID do anúncio, SKU, nome e preço em centavos.");
     const key=identidadeML(r);
+    let alternativos:string[]|undefined;
+    if(r.anunciosAlternativos!==undefined){
+      if(!Array.isArray(r.anunciosAlternativos)||r.anunciosAlternativos.length>20||
+        r.anunciosAlternativos.some(v=>!campo(v,30)||!/^MLB\d{5,25}$/.test(anuncioML(v))))
+        throw Error("Confira os IDs dos anúncios alternativos.");
+      alternativos=[...new Set(r.anunciosAlternativos.map(anuncioML))].filter(a=>a!==anuncioML(r.anuncio));
+    }
     if(ids.has(key)||skus.has(r.sku)) throw Error("O arquivo tem anúncio/variação ou SKU repetido.");
     ids.add(key);skus.add(r.sku);
     return {anuncio:anuncioML(r.anuncio),variacao:r.variacao,sku:r.sku,nome:r.nome.trim(),preco:r.preco,
       ...(r.nomeVariacao?.trim()?{nomeVariacao:r.nomeVariacao.trim()}:{}),
       ...(r.skuAnterior?.trim()?{skuAnterior:r.skuAnterior.trim()}:{}),
+      ...(alternativos?{anunciosAlternativos:alternativos}:{}),
     };
   });
   const meta=x.variacoesHistoricas;
@@ -44,7 +53,8 @@ export function lerCatalogoML(input:unknown):CatalogoML {
 
 export function cadastrarCatalogo(d:Central,lote:CatalogoML) {
   const {produtos,variacoesHistoricas}=lerCatalogoML(lote);
-  const chaves=new Map(d.produtos.filter(p=>p.mercadoLivre).map(p=>[identidadeML(p.mercadoLivre!),p]));
+  validarAnunciosML(d.produtos);
+  const chaves=new Map(d.produtos.flatMap(p=>p.mercadoLivre?anunciosML(p.mercadoLivre).map(id=>[id+":"+p.mercadoLivre!.variacao,p] as const):[]));
   const anteriores=new Map(d.produtos.map(p=>[norm(p.sku),p]));
   const pendentes=new Map<Produto,ProdutoCatalogoML>(), novos:ProdutoCatalogoML[]=[];
   for(const item of produtos){
@@ -62,10 +72,16 @@ export function cadastrarCatalogo(d:Central,lote:CatalogoML) {
     const conflito=anteriores.get(norm(item.sku));
     if(conflito&&!pendentes.has(conflito)) throw Error(`O SKU ${item.sku} já está em outro cadastro. Nenhum produto foi alterado.`);
   }
-  const info=(v:ProdutoCatalogoML):IdentidadeML=>({anuncio:v.anuncio,variacao:v.variacao,
-    ...(v.nomeVariacao?{nomeVariacao:v.nomeVariacao}:{}),...(v.skuAnterior?{skuAnterior:v.skuAnterior}:{})});
+  const info=(v:ProdutoCatalogoML,antes?:IdentidadeML):IdentidadeML=>{
+    const oldIds=antes?anunciosML(antes):[];
+    const anuncio=antes?.anuncio??v.anuncio;
+    const alternativos=[...new Set([...oldIds,...anunciosML(v)])].filter(a=>a!==anuncio);
+    const nomeVariacao=v.nomeVariacao??antes?.nomeVariacao, skuAnterior=v.skuAnterior??antes?.skuAnterior;
+    return {anuncio,variacao:v.variacao,...(alternativos.length?{anunciosAlternativos:alternativos}:{}),
+      ...(nomeVariacao?{nomeVariacao}:{}),...(skuAnterior?{skuAnterior}:{})};
+  };
   for(const [p,v] of pendentes){
-    p.sku=v.sku;p.preco=v.preco;p.mercadoLivre=info(v);
+    p.sku=v.sku;p.preco=v.preco;p.mercadoLivre=info(v,p.mercadoLivre);
   }
   const posicoes=new Set(d.produtos.map(p=>p.pos));let pos=0;
   for(const v of novos){
@@ -74,12 +90,28 @@ export function cadastrarCatalogo(d:Central,lote:CatalogoML) {
       local:0,full:0,minimo:0,icone:"caixa",pos,mercadoLivre:info(v)});
     posicoes.add(pos++);
   }
+  validarAnunciosML(d.produtos);
   if(variacoesHistoricas&&d.historicoML){
     const refs=new Map(variacoesHistoricas.map(v=>[v.id,v]));
     d.historicoML.linhas=d.historicoML.linhas.map(l=>{
       const v=refs.get(l.id);
       return v?{...l,...(v.variacao?{variacao:v.variacao}:{}),...(v.sku?{sku:v.sku}:{})}:l;
     });
+  }
+}
+
+export function validarAnunciosML(produtos:Produto[]){
+  const primarios=new Set(produtos.flatMap(p=>p.mercadoLivre?[anuncioML(p.mercadoLivre.anuncio)]:[]));
+  const aliases=new Set<string>();
+  for(const p of produtos){
+    const alternativos=p.mercadoLivre?.anunciosAlternativos;
+    if(alternativos===undefined)continue;
+    if(!Array.isArray(alternativos)||alternativos.length>20)throw Error("Lista de anúncios alternativos inválida.");
+    for(const a of alternativos){
+      if(typeof a!=="string"||!/^MLB\d{5,25}$/.test(anuncioML(a))||primarios.has(anuncioML(a))||aliases.has(anuncioML(a)))
+        throw Error("Um anúncio alternativo não pode pertencer a mais de um cadastro.");
+      aliases.add(anuncioML(a));
+    }
   }
 }
 
