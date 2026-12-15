@@ -1,4 +1,5 @@
 import * as T from "three";
+import { software } from "./semWebGL";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { type Produto, total, prateleira, situacao } from "./core";
 
@@ -10,17 +11,22 @@ export function montar(
   select: (pos: number) => void,
   hover: (pos: number, x: number, y: number) => void,
 ) {
-  const renderer = new T.WebGLRenderer({
-    canvas,
+  const context = canvas.getContext("webgl2", {
     antialias: true,
     alpha: true,
     powerPreference: "low-power",
+    depth: true,
   });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = T.PCFSoftShadowMap;
-  renderer.shadowMap.autoUpdate = false;
-  renderer.shadowMap.needsUpdate = true;
+  const renderer = context
+    ? new T.WebGLRenderer({ canvas, context, antialias: true, alpha: true })
+    : null;
+  if (renderer) {
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = T.PCFSoftShadowMap;
+    renderer.shadowMap.autoUpdate = false;
+    renderer.shadowMap.needsUpdate = true;
+  }
   const scene = new T.Scene(),
     cam = new T.OrthographicCamera(-10, 10, 7, -7, 0.1, 120);
   const luz = new T.DirectionalLight(0xffeed4, 2.35);
@@ -497,6 +503,7 @@ export function montar(
     scene.add(mesh);
     resources.add(mesh);
   }
+  const paint = renderer ? null : software(canvas, scene, parts, highlights);
   for (const p of parts) p.o.removeFromParent();
   const pointer = new T.Vector2(),
     ray = new T.Raycaster(),
@@ -537,15 +544,15 @@ export function montar(
     highlights.forEach((glow, key) => {
       glow.visible = key === active || key === hot;
     });
-    renderer.render(scene, cam);
-    if (
+    const moving =
       Math.abs(angle - yaw) +
         Math.abs(elevation - pitch) +
         Math.abs(scale - zoom) +
         center.distanceTo(dest) >
-      0.002
-    )
-      request();
+      0.002;
+    if (renderer) renderer.render(scene, cam);
+    else paint!(cam, moving);
+    if (moving) request();
   }
   function request() {
     if (!raf) raf = requestAnimationFrame(render);
@@ -555,7 +562,7 @@ export function montar(
       h = canvas.clientHeight;
     if (w && h) {
       aspect = w / h;
-      renderer.setSize(w, h, false);
+      renderer?.setSize(w, h, false);
       request();
     }
   });
@@ -671,6 +678,7 @@ export function montar(
       for (const g of geo.values()) g.dispose();
       for (const r of resources) r.dispose();
       luz.shadow.dispose();
+      if (!renderer) return;
       const gl = renderer.getContext();
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
