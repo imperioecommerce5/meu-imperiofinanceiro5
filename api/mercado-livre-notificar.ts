@@ -1,6 +1,6 @@
 import {waitUntil} from "@vercel/functions";
-import {connectedSeller,config,enqueue,processOrder} from "../server/meli-runtime";
-import {noticeOrder} from "../server/meli-orders";
+import {connectedSeller,config,enqueue,processOrder} from "../server/meli-runtime.js";
+import {noticeOrder} from "../server/meli-orders.js";
 export default async function handler(req:any,res:any){
   if(req.method!=="POST")return res.status(405).end();
   const raw=req.body;

@@ -1,4 +1,4 @@
-import {catchUp,config,connectedSeller,same} from "../server/meli-runtime";
+import {catchUp,config,connectedSeller,same} from "../server/meli-runtime.js";
 export const maxDuration=60;
 export default async function handler(req:any,res:any){
   res.setHeader("Cache-Control","no-store"); const secret=process.env.CRON_SECRET;

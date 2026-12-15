@@ -1,7 +1,7 @@
 import {createCipheriv,createDecipheriv,randomBytes,createHash,timingSafeEqual,randomUUID} from "node:crypto";
 import {cert,getApps,initializeApp} from "firebase-admin/app";
 import {getFirestore,FieldValue} from "firebase-admin/firestore";
-import {mergeOrder,opaqueId,validOrder} from "./meli-orders";
+import {mergeOrder,opaqueId,validOrder} from "./meli-orders.js";
 export const base="https://imperioecommerce-mineirador.vercel.app";
 export const callback=base+"/api/mercado-livre-callback";
 const api="https://api.mercadolibre.com";

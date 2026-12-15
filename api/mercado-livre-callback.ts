@@ -1,4 +1,4 @@
-import {finish,base} from "../server/meli-runtime";
+import {finish,base} from "../server/meli-runtime.js";
 export default async function handler(req:any,res:any){
   res.setHeader("Cache-Control","no-store");res.setHeader("Referrer-Policy","no-referrer");
   const {state,code}=req.query??{};

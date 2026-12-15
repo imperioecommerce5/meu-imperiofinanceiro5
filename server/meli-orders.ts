@@ -1,5 +1,5 @@
 import {createHash} from "node:crypto";
-import {juntarHistorico,type HistoricoML,type LinhaML} from "../src/mercado/historico";
+import {juntarHistorico,type HistoricoML,type LinhaML} from "../src/mercado/historico.js";
 const tz=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"});
 const status:Record<string,string>={confirmed:"Confirmado",payment_required:"Aguardando pagamento",payment_in_process:"Pagamento em processamento",paid:"Pago",partially_paid:"Parcialmente pago",partially_refunded:"Reembolso parcial",pending_cancel:"Cancelamento em análise",cancelled:"Cancelado"};
 const shipping:Record<string,string>={pending:"Envio pendente",ready_to_ship:"Pronto para enviar",shipped:"Enviado",delivered:"Entregue",not_delivered:"Não entregue"};

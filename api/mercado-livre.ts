@@ -1,4 +1,4 @@
-import {start,config,liveStatus,same,base} from "../server/meli-runtime";
+import {start,config,liveStatus,same,base} from "../server/meli-runtime.js";
 const page=(content:string)=>'<!doctype html><html lang="pt-BR"><meta name="viewport" content="width=device-width"><meta charset="utf-8"><title>Conectar Mercado Livre</title><body><main>'+content+'</main></body></html>';
 export default async function handler(req:any,res:any){
   res.setHeader("Cache-Control","no-store");res.setHeader("X-Content-Type-Options","nosniff");
