@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   CircleDollarSign,
   ShoppingBag,
@@ -19,8 +19,6 @@ import {
 import {
   canais,
   avaliar,
-  contribuicao,
-  resumo,
   type Central,
   type Produto,
   total,
@@ -37,6 +35,7 @@ import {
   type Cash,
 } from "./ui";
 import { Comparar, type Show } from "./Forms";
+import { consolidarVendas, medirVendas } from "./vendasCentral";
 
 export function RadarPage({
   d,
@@ -266,8 +265,8 @@ export function Orders({
 }) {
   const [q, set] = useState(""),
     [f, filter] = useState("Todos");
-  const produtos = new Map(d.produtos.map((p) => [p.id, p]));
-  const lista = d.pedidos
+  const {produtos,vendas}=useMemo(()=>consolidarVendas(d),[d]);
+  const lista = vendas
     .filter((v) => f === "Todos" || v.status === f)
     .filter((v) =>
       findText(
@@ -280,7 +279,7 @@ export function Orders({
       ).includes(findText(q)),
     )
     .sort((a, b) => b.data.localeCompare(a.data));
-  const todos = d.pedidos.filter((v) => v.status !== "Cancelado"),
+  const todos = vendas.filter((v) => !v.cancelado),
     pend = todos.filter((v) => v.status === "A liberar");
   return (
     <section className="m-stack">
@@ -293,7 +292,7 @@ export function Orders({
         <Metric
           icon={Clock}
           title="A liberar"
-          value={cash(pend.reduce((a, v) => a + v.bruto - v.descontos, 0))}
+          value={cash(pend.reduce((a, v) => a + (v.liquido ?? 0), 0))}
           tone="orange"
         />
         <Metric
@@ -302,7 +301,7 @@ export function Orders({
           value={cash(
             todos
               .filter((v) => v.status === "Liberado")
-              .reduce((a, v) => a + v.bruto - v.descontos, 0),
+              .reduce((a, v) => a + (v.liquido ?? 0), 0),
           )}
           tone="mint"
         />
@@ -353,6 +352,7 @@ export function Orders({
             <tbody>
               {lista.map((v) => {
                 const p = produtos.get(v.produto)!;
+                const manual = v.manual;
                 return (
                   <tr key={v.id}>
                     <td>
@@ -367,8 +367,8 @@ export function Orders({
                     </td>
                     <td>{v.canal}</td>
                     <td>{cash(v.bruto)}</td>
-                    <td>{cash(v.bruto - v.descontos)}</td>
-                    <td>{cash(contribuicao(v))}</td>
+                    <td>{cash(v.liquido)}</td>
+                    <td>{cash(v.contribuicao)}</td>
                     <td>
                       <span
                         className={
@@ -377,7 +377,7 @@ export function Orders({
                             ? "mint"
                             : v.status === "A liberar"
                               ? "gold"
-                              : "red")
+                              : v.cancelado ? "red" : "")
                         }
                       >
                         {v.status}
@@ -385,18 +385,18 @@ export function Orders({
                     </td>
                     <td>
                       <div className="m-actions">
-                        {v.status === "A liberar" && (
+                        {manual && v.status === "A liberar" && (
                           <button
                             className="m-text mint"
-                            onClick={() => show({ tipo: "liberar", v })}
+                            onClick={() => show({ tipo: "liberar", v: manual })}
                           >
                             Liberar
                           </button>
                         )}
-                        {v.status !== "Cancelado" && (
+                        {manual && !v.cancelado && (
                           <button
                             className="m-text"
-                            onClick={() => show({ tipo: "cancelar", v })}
+                            onClick={() => show({ tipo: "cancelar", v: manual })}
                           >
                             Cancelar
                           </button>
@@ -413,8 +413,7 @@ export function Orders({
         )}
       </div>
       <small>
-        Registros manuais da central. Marcar como liberado atualiza o controle
-        de recebimentos. O saldo familiar e a reserva ficam separados.
+        Pedidos do Mercado Livre e lançamentos manuais. Quando o relatório não informa o repasse ou o custo, esses valores não são presumidos.
       </small>
     </section>
   );
@@ -431,82 +430,72 @@ export function Results({
   date: string;
   product: (p: Produto) => void;
 }) {
-  const [period, set] = useState(7),
-    [id, choose] = useState("");
-  const r = resumo(d, date, id, period),
-    max = Math.max(3, ...r.volumes.map((v) => v.qtd));
-  const listas = d.produtos
-    .filter((p) => !id || p.id === id)
-    .map((p) => ({ p, ...resumo(d, date, p.id, period) }))
-    .sort((a, b) => b.resultado - a.resultado);
+  const defaults = ["faturamento","contribuicao","media","meta"];
+  const storageKey = "imperio.ml.resultados.indicadores.v1";
+  const [period,set]=useState(7), [id,choose]=useState(""), [channel,setChannel]=useState(""),
+    [payment,setPayment]=useState(""), [expanded,expand]=useState(false),
+    [picked,pick]=useState<string[]>(()=>{try{const v=JSON.parse(localStorage.getItem(storageKey)??"null");
+      return Array.isArray(v)?v.filter(k=>typeof k==="string"):defaults;}catch{return defaults;}});
+  const dados=useMemo(()=>consolidarVendas(d),[d]);
+  const vendas=dados.vendas.filter(v=>(!channel||v.canal===channel)&&(!payment||v.status===payment));
+  const produtos=Array.from(dados.produtos.values());
+  const r=medirVendas(vendas,date,period,id), max=Math.max(3,...r.volumes.map(v=>v.qtd));
+  const listas=produtos.filter(p=>!id||p.id===id).map(p=>({p,...medirVendas(vendas,date,period,p.id)}))
+    .filter(x=>!(channel||payment)||x.qtd>0).sort((a,b)=>b.resultado-a.resultado||b.bruto-a.bruto);
+  const metrics = [
+    {id:"faturamento",title:"Faturamento",value:cash(r.bruto),icon:CircleDollarSign,tone:undefined},
+    {id:"contribuicao",title:"Contribuição",value:cash(r.custosCompletos?r.resultado:null),icon:TrendingUp,tone:"mint"},
+    {id:"media",title:"Vendas por dia",value:num(r.qtd/period,2)+" un.",icon:Package,tone:"blue"},
+    {id:"meta",title:id?"Dias com 2+ un.":"Produtos com média ≥ 2",value:(id?r.meta:listas.filter(v=>v.qtd>=period*2).length)+" / "+(id?period:listas.length),icon:Target,tone:"orange"},
+    {id:"unidades",title:"Unidades vendidas",value:num(r.qtd)+" un.",icon:Package,tone:"blue"},
+    {id:"pedidos",title:"Pedidos válidos",value:num(r.pedidos),icon:ShoppingBag,tone:"blue"},
+    {id:"ticket",title:"Ticket médio por pedido",value:cash(r.pedidos&&r.brutosCompletos?Math.round(r.bruto/r.pedidos):null),icon:CircleDollarSign,tone:undefined},
+    {id:"margem",title:"Margem de contribuição",value:pct(r.bruto&&r.custosCompletos&&r.brutosCompletos?r.resultado/r.bruto*100:null),icon:TrendingUp,tone:"mint"},
+    {id:"repasses",title:"Repasses liberados",value:cash(r.liberado),icon:CircleDollarSign,tone:"mint"},
+    {id:"pendente",title:"A liberar",value:cash(r.pendente),icon:Clock,tone:"orange"},
+  ] as const;
+  function select(keys: string[]) {pick(keys);try{localStorage.setItem(storageKey,JSON.stringify(keys));}catch{}}
+  const filter=(label:string,value:string,setValue:(v:string)=>void,options: [string,string][]) => <label className="result-filter">
+    <span>{label}</span><select aria-label={label} value={value} onChange={e=>setValue(e.target.value)}>
+      {options.map(([key,name])=><option key={key} value={key}>{name}</option>)}</select></label>;
+  const active=[produtos.find(p=>p.id===id)?.nome,channel,payment].filter(Boolean);
   return (
     <section className="m-stack">
-      <div className="m-row m-toolbar">
-        <select
-          aria-label="Filtrar produto"
-          value={id}
-          onChange={(e) => choose(e.target.value)}
-        >
-          <option value="">Todos os produtos</option>
-          {d.produtos.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.nome}
-            </option>
-          ))}
-        </select>
-        <div className="m-switch">
-          {[7, 14, 30].map((n) => (
-            <button
-              key={n}
-              className={period === n ? "active" : ""}
-              onClick={() => set(n)}
-            >
-              {n} dias
-            </button>
-          ))}
+      <div className="m-card result-controls">
+        <div className="m-row result-head"><div><h2>Resumo dos resultados</h2>
+          <small>Os filtros valem para os indicadores, o gráfico e a lista.</small></div>
+          <button className="m-btn" aria-expanded={expanded} aria-controls="result-metric-picker" onClick={()=>expand(!expanded)}>Escolher indicadores</button>
         </div>
+        <div className="result-filters">
+          {filter("Período",String(period),n=>set(Number(n)),[7,14,30,60,90].map(n=>[String(n),`Últimos ${n} dias`]))}
+          {filter("Produto",id,choose,[["","Todos os produtos"],...produtos.map(p=>[p.id,p.nome] as [string,string])])}
+          {filter("Envio",channel,setChannel,[["","Todas as modalidades"],...canais.map(x=>[x,x] as [string,string])])}
+          {filter("Repasse",payment,setPayment,[["","Todos os repasses"],["Liberado","Liberado"],["A liberar","A liberar"]])}
+        </div>
+        <div className="m-row result-head"><small>{period} dias · {active.join(" · ")||"Sem filtros adicionais"}</small>
+          <button className="m-btn" disabled={period===7&&!active.length} onClick={()=>{set(7);choose("");setChannel("");setPayment("");}}>Limpar filtros</button></div>
+        {expanded&&<fieldset className="result-picker" id="result-metric-picker"><legend>Indicadores visíveis</legend>
+          <div className="result-checks">{metrics.map(m=><label key={m.id}><input type="checkbox" checked={picked.includes(m.id)}
+            onChange={e=>select(e.target.checked?[...picked,m.id]:picked.filter(k=>k!==m.id))}/>{m.title}</label>)}</div>
+          <div className="m-actions"><button className="m-btn" onClick={()=>select(defaults)}>Restaurar padrão</button>
+            <button className="m-btn primary" onClick={()=>expand(false)}>Concluir</button></div>
+        </fieldset>}
       </div>
-      <div className="m-metrics">
-        <Metric
-          icon={CircleDollarSign}
-          title="Faturamento"
-          value={cash(r.bruto)}
-        />
-        <Metric
-          icon={TrendingUp}
-          title="Contribuição"
-          value={cash(r.resultado)}
-          tone="mint"
-        />
-        <Metric
-          icon={Package}
-          title="Vendas por dia"
-          value={num(r.qtd / period, 2) + " un."}
-          tone="blue"
-        />
-        <Metric
-          icon={Target}
-          title={id ? "Dias com 2+ un." : "Produtos com média ≥ 2"}
-          value={
-            (id ? r.meta : listas.filter((v) => v.qtd >= period * 2).length) +
-            " / " +
-            (id ? period : listas.length)
-          }
-          tone="orange"
-        />
-      </div>
+      {picked.length?<div className="m-metrics result-indicators">{metrics.filter(m=>picked.includes(m.id)).map(m=>
+        <Metric key={m.id} title={m.title} value={m.value} tone={m.tone} icon={m.icon}/>)}</div>:
+        <p className="result-empty">Nenhum indicador selecionado. Use Escolher indicadores para exibir os cards.</p>}
       <div className="m-card m-graph">
         <div className="m-row">
           <h2>Unidades vendidas</h2>
           <b className="gold">{r.qtd} un.</b>
         </div>
-        <div className="m-bars">
+        <div className="m-bars result-bars" aria-label="Unidades por dia" style={{gridTemplateColumns:`repeat(${period},minmax(${period>30?10:18}px,1fr))`}}>
           {r.volumes.map((v, i) => (
             <div key={i} title={dataBR(v.data) + " · " + v.qtd + " un."}>
               <b>{v.qtd}</b>
               <i style={{ height: Math.max(1, (110 * v.qtd) / max) }} />
               <small>
-                {period === 7 || i % (period === 30 ? 5 : 2) === 0
+                {period === 7 || i % Math.max(2,Math.ceil(period/7)) === 0
                   ? dataBR(v.data)
                   : " "}
               </small>
@@ -533,14 +522,14 @@ export function Results({
               </tr>
             </thead>
             <tbody>
-              {listas.map(({ p, qtd, meta, bruto, resultado }) => (
+              {listas.map(({ p, qtd, meta, bruto, resultado, custosCompletos, brutosCompletos }) => (
                 <tr key={p.id}>
                   <td>
-                    <button className="m-text" onClick={() => product(p)}>
-                      <Figura p={p} />
+                    {p.estoque ? <button className="m-text" onClick={() => p.estoque && product(p.estoque)}>
+                      <Figura p={p.estoque} />
                       {p.nome}
                       <ArrowRight size={14} />
-                    </button>
+                    </button> : <b>{p.nome}</b>}
                   </td>
                   <td>{qtd}</td>
                   <td className={qtd >= period * 2 ? "mint" : ""}>
@@ -550,22 +539,22 @@ export function Results({
                     {meta} / {period}
                   </td>
                   <td>
-                    {qtd ? num((total(p) * period) / qtd, 1) + " dias" : "—"}
+                    {!channel && !payment && qtd && p.estoque ? num((total(p.estoque) * period) / qtd, 1) + " dias" : "—"}
                   </td>
-                  <td>{pct(bruto ? (resultado / bruto) * 100 : null)}</td>
-                  <td>{cash(resultado)}</td>
+                  <td>{pct(bruto && custosCompletos && brutosCompletos ? (resultado / bruto) * 100 : null)}</td>
+                  <td>{cash(custosCompletos ? resultado : null)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         ) : (
-          <Empty title="Adicione produtos para acompanhar os resultados" />
+          <Empty title="Nenhum produto neste filtro" />
         )}
       </div>
       <small>
         Período até hoje, com os dias sem venda. Contribuição é o faturamento
         menos custo das unidades e descontos registrados. Pedidos cancelados
-        ficam fora dos cálculos.
+        ficam fora dos cálculos. Sem custo confirmado, a contribuição e a margem aparecem como “—”.
       </small>
     </section>
   );

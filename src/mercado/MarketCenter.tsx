@@ -22,7 +22,6 @@ import {
 } from "./core";
 import { exemplo } from "./demo";
 import { Galpao } from "./Galpao";
-import { HistoricoView } from "./HistoricoView";
 import { Forms, type Modal } from "./Forms";
 import { RadarPage, Orders, Results } from "./Panels";
 import { real, IconButton } from "./ui";
@@ -61,7 +60,7 @@ export default function MarketCenter({
   back,
   persist,
 }: Props) {
-  const [page, setPage] = useState(0), [abaHistorico,setAbaHistorico]=useState(true),
+  const [page, setPage] = useState(0),
     [id, setId] = useState(""),
     [grupo, setGrupo] = useState(0),
     [channel, setChannel] = useState(0);
@@ -216,14 +215,7 @@ export default function MarketCenter({
             {error}
           </p>
         )}
-        {page > 1 && !demo && <div className="m-switch" aria-label="Origem dos dados">
-          <button className={abaHistorico?"active":""} aria-pressed={abaHistorico} onClick={()=>setAbaHistorico(true)}>Histórico Mercado Livre</button>
-          <button className={!abaHistorico?"active":""} aria-pressed={!abaHistorico} onClick={()=>setAbaHistorico(false)}>Lançamentos manuais</button>
-        </div>}
-        {page > 1 && !demo && abaHistorico ? (
-          <HistoricoView key={page} historico={d.historicoML} resultados={page===3} cash={cash} saving={saving}
-            importar={(h)=>save({tipo:"importarHistorico",historico:h})}/>
-        ) : page === 0 ? (
+        {page === 0 ? (
           <Galpao
             {...{
               d,
