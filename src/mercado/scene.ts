@@ -447,7 +447,7 @@ block(staging,0xA27550,0,.94,0,2.33,.12,.90,.045);
 block(staging,0x575957,0,.999,0,2.17,.018,.78,.012);
 block(staging,0xBC8F55,-.67,1.19,-.12,.58,.36,.46,.038);
 block(staging,0xE0BA81,-.67,1.375,-.12,.07,.015,.47);
-sign(staging,Y,-.64,1.24,.117,.21,.14);
+sign(staging,label,-.64,1.24,.117,.21,.14);
 block(staging,0x273542,.55,1.04,.095,.66,.07,.41,.025);
 block(staging,0xACBAC2,.55,1.086,.095,.55,.035,.33,.021);
 const tape=block(staging,0xD8AA63,.14,1.124,-.20,.2,.118,.2,-1);tape.rotation.z=Math.PI/2;
