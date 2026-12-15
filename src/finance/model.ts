@@ -1,3 +1,4 @@
+import { validar as validateMarket, type Central } from "../mercado/core";
 import { localDate, validateProduction, type Production } from "./production";
 export type Actor = "voce" | "esposa";
 export type RecordActor = Actor | "sistema" | "anterior";
@@ -73,6 +74,7 @@ export type Rule = { id: string; text: string; pot: string };
 export type Finance = {
   version: 2;
   production?: Production;
+  marketCenter?: Central;
   revision: number;
   configured: boolean;
   pots: Pot[];
@@ -852,6 +854,7 @@ export function validateFinance(f: any): asserts f is Finance {
     throw new Error("Backup inválido ou incompatível.");
   validatePots(f.pots);
   validateMarketplace(f.marketplace, f.pots);
+  if (f.marketCenter !== undefined) validateMarket(f.marketCenter);
   if(f.production !== undefined) validateProduction(f.production);
   if (
     f.closedMonths.some(
@@ -979,6 +982,7 @@ export function attributeChanges(
 }
 export function resetFinance(current: Finance): Finance {
   const next = empty();
+  if (current.marketCenter) next.marketCenter = current.marketCenter;
   next.revision = current.revision;
   return next;
 }

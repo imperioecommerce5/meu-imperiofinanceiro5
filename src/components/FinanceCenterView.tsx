@@ -3,7 +3,7 @@ import "../finance/appearance.css";
 import { ProductionPanel } from "../finance/ProductionPanel";
 import { initialProduction } from "../finance/production";
 import { applyProduction, productionPots, isProductionEntry } from "../finance/productionIntegration";
-import { Fragment, type CSSProperties } from "react";
+import { lazy, Suspense, Fragment, type CSSProperties } from "react";
 import { BillCalendar } from "../finance/BillCalendar";
 import { familyPlanning, recordBillPayment, alertStage, dueLabel } from "../finance/planning";
 import { FamilyProfile } from "../finance/FamilyProfile";
@@ -15,6 +15,7 @@ import { PercentageControl } from "../finance/PercentageControl";
 import { storage } from "../finance/storage";
 import { useMemo, useState, FormEvent, useEffect, useRef } from "react";
 import {
+  Warehouse,
   ArrowUpRight,
   ArrowDownLeft,
   Plus,
@@ -276,6 +277,8 @@ function exportFile(name: string, text: string, type = "application/json") {
   a.click();
   URL.revokeObjectURL(a.href);
 }
+const MarketCenter = lazy(() => import("../mercado/MarketCenter"));
+
 export default function FinanceCenterView({
   demo = false,
   actor = "voce",
@@ -310,6 +313,26 @@ export default function FinanceCenterView({
     [modal, setModal] = useState<Modal>(null),
     [toast, setToast] = useState(""),
     [localError, setLocalError] = useState("");
+  const [central, setCentral] = useState(() => window.location.hash === "#mercado");
+  useEffect(() => {
+    function navigate() {
+      setCentral(window.location.hash === "#mercado");
+      setModal(null);
+      window.scrollTo(0, 0);
+    }
+    window.addEventListener("hashchange", navigate);
+    return () => window.removeEventListener("hashchange", navigate);
+  }, []);
+  function openCentral() {
+    setModal(null);
+    window.location.hash = "mercado";
+  }
+  function closeCentral(reserve = false) {
+    history.replaceState(null, "", location.pathname + location.search);
+    setCentral(false);
+    if (reserve) open({ type: "marketplace" });
+    window.scrollTo(0, 0);
+  }
   const [month, setMonth] = useState(today().slice(0, 7)),
     [search, setSearch] = useState(""),
     [filter, setFilter] = useState("all"),
@@ -522,6 +545,20 @@ export default function FinanceCenterView({
         )}
       </main>
     );
+  if (central) return (
+    <Suspense fallback={<main className="loading">Abrindo a Central Mercado Livre…</main>}>
+      <MarketCenter demo={demo} date={asOf} status={status} saving={saving}
+        error={error} reserve={b.marketplace} stored={f.marketCenter}
+        hidden={hidden} toggle={() => setHidden(v => !v)} back={closeCentral}
+        persist={async (before, next) => {
+          await save(s => {
+            if (s.marketCenter?.revision !== before?.revision)
+              throw new Error("O estoque mudou. Confira os dados antes de tentar novamente.");
+            return { ...s, marketCenter: next };
+          });
+        }} actor={actorName(actor)} />
+    </Suspense>
+  );
   const unallocated = Math.max(0, b.buckets.free || 0);
   const pots = f.pots.filter((p) => p.active);
   const potName = (id: string) =>
@@ -978,6 +1015,9 @@ export default function FinanceCenterView({
                     <small>Reserva empresarial</small>
                   </span>
                   <ChevronRight size={16} aria-hidden="true" />
+                </button>
+                <button type="button" className="market-center-link" onClick={openCentral}>
+                  <Warehouse size={20} /><span>Abrir central<small>Galpão 3D, radar e pedidos</small></span><ArrowUpRight size={18}/>
                 </button>
               </section>
               {plan.margin < 0 && pending.length > 0 && (
@@ -2087,6 +2127,7 @@ export default function FinanceCenterView({
         />
       ) : modal?.type === "marketplace" ? (
         <MarketplaceDialog
+          openCentral={openCentral}
           f={f}
           saving={saving}
           cash={cash}
@@ -2213,12 +2254,14 @@ function PotCard({
   );
 }
 function MarketplaceDialog({
+  openCentral,
   f,
   saving,
   cash,
   close,
   commit,
 }: {
+  openCentral: () => void;
   f: Finance;
   saving: boolean;
   cash: (v: number) => string;
@@ -2408,6 +2451,9 @@ function MarketplaceDialog({
   return (
     <ModalShell title="Mercado Livre" onClose={close}>
       <div className="marketplace-dialog">
+        <button className="market-center-link" type="button" onClick={openCentral}>
+          <Warehouse size={20} /><span>Central Mercado Livre<small>Galpão 3D, radar e pedidos</small></span><ArrowUpRight size={18}/>
+        </button>
         {formError && (
           <div className="notice danger" role="alert">
             {formError}

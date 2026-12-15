@@ -16,7 +16,8 @@ export default function App() {
   const demo =
     new URLSearchParams(window.location.search).get("demo") === "1" ||
     document.documentElement.dataset.demo === "true";
-  const fixture = demo ? document.documentElement.dataset.demoProfile : null;
+  const fixture = demo ? document.documentElement.dataset.demoProfile ??
+    (window.location.hash === "#mercado" ? "voce" : null) : null;
   const [session, setSession] = useState<Actor | null>(
     fixture === "voce" || fixture === "esposa" ? fixture : null,
   );

@@ -3,8 +3,13 @@ import react from '@vitejs/plugin-react';
 import path from 'path';
 import {defineConfig} from 'vite';
 
-export default defineConfig(() => {
+export default defineConfig(({ mode }) => {
   return {
+    build: {
+      cssCodeSplit: false,
+      assetsInlineLimit: mode === "demo" ? 100000 : 4096,
+      rollupOptions: { output: { chunkFileNames: 'assets/modules/[name]-[hash].js', inlineDynamicImports: mode === 'demo' } },
+    },
     plugins: [react(), tailwindcss()],
     resolve: {
       alias: {

@@ -326,3 +326,16 @@
   .finance-app .home-v52-heading .heading-actions,
   .finance-app .ledger-v52-heading .heading-actions { display: none; }
 }
+
+.finance-app button.market-center-link {
+  display:flex; align-items:center; width:100%; text-align:left;
+  border:1px solid var(--border); border-radius:14px; padding:12px 16px;
+  background:var(--surface); gap:12px; font-weight:700; color:inherit;
+}
+.finance-app button.market-center-link svg:first-child {
+  color:#493807; background:#ffcd48; width:36px; height:36px; padding:8px; border-radius:11px;
+}
+.finance-app button.market-center-link:hover { border-color:#daa523 }
+.finance-app button.market-center-link span { flex:1; font-size:14px; }
+.finance-app button.market-center-link small { display:block; font-weight:500; font-size:12px; color:var(--muted); }
+.finance-app .home-v52-business .market-center-link { margin-top:8px }
