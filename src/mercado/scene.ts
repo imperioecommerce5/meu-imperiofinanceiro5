@@ -439,7 +439,7 @@ warehouseWall(false,13.43,10.17,0,-Math.PI/2);
   }
 /* Ambiente decorativo; nenhuma das peças abaixo participa da seleção. */
 const staging=group(floor,7.27,.04,-.48);
-const sign=tex(352,90,ctx=>{ctx.fillStyle="#192431";ctx.fillRect(0,0,352,90);ctx.fillStyle="#ffd47c";ctx.fillRect(0,0,352,8);ctx.font="800 34px system-ui";ctx.textAlign="center";ctx.fillText("EMBALAGEM",176,58)});
+const packingSign=tex(352,90,ctx=>{ctx.fillStyle="#192431";ctx.fillRect(0,0,352,90);ctx.fillStyle="#ffd47c";ctx.fillRect(0,0,352,8);ctx.font="800 34px system-ui";ctx.textAlign="center";ctx.fillText("EMBALAGEM",176,58)});
 sign(staging,ao,0,.005,-.14,3.3,1.6,!0);
 for(const x of[-1.05,1.05])for(const z of[-.39,.39])block(staging,0x384958,x,.44,z,.09,.88,.09,.015);
 block(staging,0x344454,0,.18,0,2.13,.085,.76,.022);
@@ -453,7 +453,7 @@ block(staging,0xACBAC2,.55,1.086,.095,.55,.035,.33,.021);
 const tape=block(staging,0xD8AA63,.14,1.124,-.20,.2,.118,.2,-1);tape.rotation.z=Math.PI/2;
 for(const x of[-1.09,1.09])block(staging,0x405164,x,1.29,-.40,.06,.76,.06,.012);
 block(staging,0x202c39,0,1.73,-.40,2.2,.29,.065,.045);
-sign(staging,sign,0,1.73,-.362,2.14,.25);
+sign(staging,packingSign,0,1.73,-.362,2.14,.25);
 for(let x=0;x<5;x++)block(floor,0xA78650,4.36+x*.565,.04,2.80,.31,.006,.035);
 
 const decor=group(floor,-6.48,.038,3.83,.28);decor.scale.setScalar(.90);
