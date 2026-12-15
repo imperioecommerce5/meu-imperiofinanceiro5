@@ -298,6 +298,7 @@ export function Galpao({
     [f, filter] = useState("Todos"),
     [filters, show] = useState(false);
   const side = useRef<HTMLElement>(null);
+  const details = useRef<HTMLElement>(null);
   const p = d.produtos.find((p) => p.id === id);
   const qtd = d.produtos.reduce((a, p) => a + total(p), 0),
     full = d.produtos.reduce((a, p) => a + p.full, 0),
@@ -317,7 +318,9 @@ export function Galpao({
     .filter(
       (p) =>
         (f === "Todos" ||
-          (f === "Reposição"
+          (f === "Sem custo"
+            ? p.custo == null
+            : f === "Reposição"
             ? total(p) <= p.minimo
             : f === "Full"
               ? p.full > 0
@@ -335,6 +338,14 @@ export function Galpao({
         side.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
       );
   }
+  function focarProduto(prod: Produto) {
+    setGrupo(Math.floor(prod.pos / 9));
+    setId(prod.id);
+    requestAnimationFrame(() => {
+      details.current?.focus({ preventScroll: true });
+      details.current?.scrollIntoView({ block: "nearest" });
+    });
+  }
   function selecionar(n: number) {
     if (n === -2) {
       if (d.produtos.length) mover(p);
@@ -346,9 +357,7 @@ export function Galpao({
       novo(undefined, n);
       return;
     }
-    setGrupo(Math.floor(n / 9));
-    setId(prod.id);
-    focusSide();
+    focarProduto(prod);
   }
   return (
     <>
@@ -401,222 +410,237 @@ export function Galpao({
             setId("");
           }}
         />
-        <aside ref={side} className="m-card m-side">
-          {!p ? (
-            <>
-              <div className="m-row">
-                <h2>
-                  Produtos <span className="m-count">{lista.length}</span>
-                </h2>
-                <div className="m-actions">
-                  {d.produtos.length > 0 && (
-                    <IconButton
-                      label="Exportar estoque CSV"
-                      icon={Download}
-                      action={() => {
-                        const url = URL.createObjectURL(
-                          new Blob([estoqueCSV(d.produtos)], {
-                            type: "text/csv;charset=utf-8",
-                          }),
-                        );
-                        const link = document.createElement("a");
-                        link.href = url;
-                        link.download = "Estoque-" + date + ".csv";
-                        link.click();
-                        setTimeout(() => URL.revokeObjectURL(url), 1000);
-                      }}
-                    />
-                  )}
-                  <button
-                    className={
-                      "m-icon " + (f !== "Todos" || filters ? "gold" : "")
-                    }
-                    aria-label="Filtrar produtos"
-                    onClick={() => show(!filters)}
-                  >
-                    <SlidersHorizontal size={17} />
-                  </button>
-                </div>
-              </div>
-              <SearchBox
-                query={q}
-                set={query}
-                placeholder="Buscar produto, SKU ou posição"
-              />
-              {(filters || f !== "Todos") && (
-                <div className="m-chips">
-                  {["Todos", "Reposição", "Esgotado", "Full"].map((s) => (
-                    <button
-                      type="button"
-                      className={s === f ? "active" : ""}
-                      key={s}
-                      onClick={() => filter(s)}
-                    >
-                      {s}
-                    </button>
-                  ))}
-                </div>
+        <aside ref={side} className="m-card m-side m-stock-list" aria-label="Cadastro de produtos">
+          <div className="m-row">
+            <h2>
+              Produtos <span className="m-count">{lista.length}</span>
+            </h2>
+            <div className="m-actions">
+              {d.produtos.length > 0 && (
+                <IconButton
+                  label="Exportar estoque CSV"
+                  icon={Download}
+                  action={() => {
+                    const url = URL.createObjectURL(
+                      new Blob([estoqueCSV(d.produtos)], {
+                        type: "text/csv;charset=utf-8",
+                      }),
+                    );
+                    const link = document.createElement("a");
+                    link.href = url;
+                    link.download = "Estoque-" + date + ".csv";
+                    link.click();
+                    setTimeout(() => URL.revokeObjectURL(url), 1000);
+                  }}
+                />
               )}
-              <div className="m-scroll">
-                {lista.map((prod) => (
-                  <button
-                    key={prod.id}
-                    className="m-item"
-                    onClick={() => selecionar(prod.pos)}
-                  >
-                    <Figura p={prod} />
-                    <span className="m-itemname">
-                      <b>{prod.nome}</b>
-                      <small>
-                        {setores > 1 ? "S" + setor(prod.pos) + " / " : ""}
-                        {prateleira(prod.pos)} <em>·</em> {prod.sku}
-                      </small>
-                    </span>
-                    <span className="m-qty">
-                      <i
-                        className={"m-dot " + tag(prod)}
-                        title={situacao(prod)}
-                      />
-                      {num(total(prod))}
-                      <small>un.</small>
-                    </span>
-                    <ChevronRight size={15} />
-                  </button>
-                ))}
-                {!lista.length && (
-                  <Empty
-                    title={
-                      d.produtos.length
-                        ? "Nenhum produto encontrado"
-                        : "Galpão vazio"
-                    }
-                  >
-                    {d.produtos.length ? (
-                      <button
-                        className="m-btn"
-                        onClick={() => {
-                          query("");
-                          filter("Todos");
-                        }}
-                      >
-                        Limpar filtros
-                      </button>
-                    ) : (
-                      <>
-                        <small>
-                          Toque em uma prateleira livre ou cadastre seu primeiro
-                          produto.
-                        </small>
-                        <button
-                          className="m-btn primary"
-                          onClick={() => novo()}
-                        >
-                          <Plus size={16} /> Cadastrar produto
-                        </button>
-                        <a
-                          className="m-text"
-                          href="?demo=1#mercado"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          Explorar com exemplos <ArrowRight size={14} />
-                        </a>
-                      </>
-                    )}
-                  </Empty>
-                )}
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="m-row">
-                <button className="m-text" onClick={() => setId("")}>
-                  <ArrowLeft size={16} />
-                  Produtos
+              <button
+                className={
+                  "m-icon " + (f !== "Todos" || filters ? "gold" : "")
+                }
+                aria-label="Filtrar produtos"
+                onClick={() => show(!filters)}
+              >
+                <SlidersHorizontal size={17} />
+              </button>
+            </div>
+          </div>
+          <SearchBox
+            query={q}
+            set={query}
+            placeholder="Buscar produto, SKU ou posição"
+          />
+          {(filters || f !== "Todos") && (
+            <div className="m-chips">
+              {["Todos", "Reposição", "Esgotado", "Full", "Sem custo"].map((s) => (
+                <button
+                  type="button"
+                  className={s === f ? "active" : ""}
+                  key={s}
+                  onClick={() => filter(s)}
+                >
+                  {s}
                 </button>
-                <button className="m-text" onClick={() => novo(p)}>
-                  <Pencil size={15} />
-                  Editar
-                </button>
-              </div>
-              <div className="m-scroll m-details" key={p.id}>
-                <div className="m-item">
-                  <Figura p={p} />
-                  <div>
-                    <h2>{p.nome}</h2>
-                    <small>{p.sku}</small>
-                  </div>
-                </div>
-                <div className="m-row">
-                  <span className="m-text">
-                    <MapPin size={14} />
-                    Setor {setor(p.pos)} · {prateleira(p.pos)}
-                  </span>
-                  <span className={"m-badge " + tag(p)}>{situacao(p)}</span>
-                </div>
-                <div className="m-stock">
-                  <span>
-                    <Warehouse size={16} />
-                    Local <b>{num(p.local)}</b>
-                  </span>
-                  <span>
-                    <PackageOpen size={16} />
-                    Full <b>{num(p.full)}</b>
-                  </span>
-                </div>
-                <div className="m-pair">
-                  <button className="m-btn" onClick={() => mover(p)}>
-                    <ArrowLeftRight size={16} />
-                    Movimentar
-                  </button>
-                  <button
-                    className="m-btn primary"
-                    disabled={!total(p)}
-                    onClick={() => vender(p)}
-                  >
-                    <ShoppingBag size={16} />
-                    Vender
-                  </button>
-                </div>
-                <p className="m-row">
-                  Custo / venda
-                  <b>
-                    {cash(p.custo)} / {cash(p.preco)}
-                  </b>
-                </p>
-                <button className="m-btn" onClick={()=>custoProduto(p)}>{p.custo===null?"Informar custo":"Editar custo"}</button>
-                <p className="m-row">
-                  Estoque mínimo<b>{p.minimo} un.</b>
-                </p>
-                <p className="m-row">
-                  Média dos últimos 7 dias<b>{num(r.qtd / 7, 1)} un./dia</b>
-                </p>
-                <h3>Histórico</h3>
-                {!movimentos.length && <small>Sem movimentações.</small>}
-                {movimentos.map((m) => (
-                  <div className="m-history" key={m.id}>
-                    <div>
-                      <b>{m.tipo}</b>
-                      <small>
-                        {dataBR(m.data)} · {m.por} {m.nota && "· " + m.nota}
-                      </small>
-                    </div>
-                    <b className={m.local + m.full < 0 ? "orange" : "mint"}>
-                      {m.local + m.full === 0 ? (
-                        <span>
-                          {Math.abs(m.local)} <ArrowRight size={13} />
-                        </span>
-                      ) : (
-                        (m.local + m.full > 0 ? "+" : "") +
-                        num(m.local + m.full)
-                      )}
-                    </b>
-                  </div>
-                ))}
-              </div>
-            </>
+              ))}
+            </div>
           )}
+          <div className="m-scroll">
+            {lista.map((prod) => (
+              <div className={"m-stock-row" + (p?.id === prod.id ? " selected" : "")} key={prod.id}>
+                <button
+                  type="button"
+                  className="m-item"
+                  aria-label={`Ver estoque e histórico de ${prod.nome} (${prod.sku})`}
+                  aria-expanded={p?.id === prod.id}
+                  onClick={() => focarProduto(prod)}
+                >
+                  <Figura p={prod} />
+                  <span className="m-itemname">
+                    <b>{prod.nome}</b>
+                    <small>
+                      {prod.sku} <em>·</em> {setores > 1 ? "S" + setor(prod.pos) + " / " : ""}
+                      {prateleira(prod.pos)}
+                    </small>
+                  </span>
+                  <span className="m-qty">
+                    <i className={"m-dot " + tag(prod)} title={situacao(prod)} />
+                    {num(total(prod))}<small>un.</small>
+                  </span>
+                  <ChevronRight size={15} />
+                </button>
+                <div className="m-stock-actions">
+                  <button
+                    type="button"
+                    className="m-btn"
+                    aria-label={`Editar ${prod.nome} (${prod.sku})`}
+                    onClick={() => novo(prod)}
+                  >
+                    <Pencil size={13} /> Editar
+                  </button>
+                  <button
+                    type="button"
+                    className="m-btn"
+                    aria-label={`${prod.custo == null ? "Adicionar" : "Editar"} custo de ${prod.nome} (${prod.sku})`}
+                    onClick={() => custoProduto(prod)}
+                  >
+                    {prod.custo == null ? "Adicionar custo" : `Custo: ${cash(prod.custo)}`}
+                  </button>
+                </div>
+              </div>
+            ))}
+            {!lista.length && (
+              <Empty
+                title={
+                  d.produtos.length
+                    ? "Nenhum produto encontrado"
+                    : "Galpão vazio"
+                }
+              >
+                {d.produtos.length ? (
+                  <button
+                    className="m-btn"
+                    onClick={() => {
+                      query("");
+                      filter("Todos");
+                    }}
+                  >
+                    Limpar filtros
+                  </button>
+                ) : (
+                  <>
+                    <small>
+                      Toque em uma prateleira livre ou cadastre seu primeiro
+                      produto.
+                    </small>
+                    <button
+                      className="m-btn primary"
+                      onClick={() => novo()}
+                    >
+                      <Plus size={16} /> Cadastrar produto
+                    </button>
+                    <a
+                      className="m-text"
+                      href="?demo=1#mercado"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Explorar com exemplos <ArrowRight size={14} />
+                    </a>
+                  </>
+                )}
+              </Empty>
+            )}
+          </div>
         </aside>
+        {p && (
+          <section ref={details} tabIndex={-1} className="m-card m-side m-stock-details" aria-label={`Acompanhamento de ${p.nome}`}>
+            <div className="m-row">
+              <button className="m-text" onClick={() => { setId(""); side.current?.scrollIntoView({ block: "nearest" }); }}>
+                <ArrowLeft size={16} />
+                Produtos
+              </button>
+              <button className="m-text" onClick={() => novo(p)}>
+                <Pencil size={15} />
+                Editar
+              </button>
+            </div>
+            <div className="m-scroll m-details" key={p.id}>
+              <div className="m-item">
+                <Figura p={p} />
+                <div>
+                  <h2>{p.nome}</h2>
+                  <small>{p.sku}</small>
+                </div>
+              </div>
+              <div className="m-row">
+                <span className="m-text">
+                  <MapPin size={14} />
+                  Setor {setor(p.pos)} · {prateleira(p.pos)}
+                </span>
+                <span className={"m-badge " + tag(p)}>{situacao(p)}</span>
+              </div>
+              <div className="m-stock">
+                <span>
+                  <Warehouse size={16} />
+                  Local <b>{num(p.local)}</b>
+                </span>
+                <span>
+                  <PackageOpen size={16} />
+                  Full <b>{num(p.full)}</b>
+                </span>
+              </div>
+              <div className="m-pair">
+                <button className="m-btn" onClick={() => mover(p)}>
+                  <ArrowLeftRight size={16} />
+                  Movimentar
+                </button>
+                <button
+                  className="m-btn primary"
+                  disabled={!total(p)}
+                  onClick={() => vender(p)}
+                >
+                  <ShoppingBag size={16} />
+                  Vender
+                </button>
+              </div>
+              <p className="m-row">
+                Custo / venda
+                <b>
+                  {cash(p.custo)} / {cash(p.preco)}
+                </b>
+              </p>
+              <button className="m-btn" onClick={()=>custoProduto(p)}>{p.custo===null?"Informar custo":"Editar custo"}</button>
+              <p className="m-row">
+                Estoque mínimo<b>{p.minimo} un.</b>
+              </p>
+              <p className="m-row">
+                Média dos últimos 7 dias<b>{num(r.qtd / 7, 1)} un./dia</b>
+              </p>
+              <h3>Histórico</h3>
+              {!movimentos.length && <small>Sem movimentações.</small>}
+              {movimentos.map((m) => (
+                <div className="m-history" key={m.id}>
+                  <div>
+                    <b>{m.tipo}</b>
+                    <small>
+                      {dataBR(m.data)} · {m.por} {m.nota && "· " + m.nota}
+                    </small>
+                  </div>
+                  <b className={m.local + m.full < 0 ? "orange" : "mint"}>
+                    {m.local + m.full === 0 ? (
+                      <span>
+                        {Math.abs(m.local)} <ArrowRight size={13} />
+                      </span>
+                    ) : (
+                      (m.local + m.full > 0 ? "+" : "") +
+                      num(m.local + m.full)
+                    )}
+                  </b>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
       </div>
     </>
   );

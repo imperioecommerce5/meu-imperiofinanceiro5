@@ -437,16 +437,17 @@ export function Results({
     [picked,pick]=useState<string[]>(()=>{try{const v=JSON.parse(localStorage.getItem(storageKey)??"null");
       return Array.isArray(v)?v.filter(k=>typeof k==="string"):defaults;}catch{return defaults;}});
   const dados=useMemo(()=>consolidarVendas(d),[d]);
-  const vendas=dados.vendas.filter(v=>(!channel||v.canal===channel)&&(!payment||v.status===payment));
-  const produtos=Array.from(dados.produtos.values());
-  const r=medirVendas(vendas,date,period,id), max=Math.max(3,...r.volumes.map(v=>v.qtd));
-  const listas=produtos.filter(p=>!id||p.id===id).map(p=>({p,...medirVendas(vendas,date,period,p.id)}))
-    .filter(x=>!(channel||payment)||x.qtd>0).sort((a,b)=>b.resultado-a.resultado||b.bruto-a.bruto);
+  const vendas=useMemo(()=>dados.vendas.filter(v=>(!channel||v.canal===channel)&&(!payment||v.status===payment)),[dados,channel,payment]);
+  const produtos=useMemo(()=>Array.from(dados.produtos.values()),[dados]);
+  const r=useMemo(()=>medirVendas(vendas,date,period,id),[vendas,date,period,id]), max=Math.max(3,...r.volumes.map(v=>v.qtd));
+  const listas=useMemo(()=>produtos.filter(p=>!id||p.id===id).map(p=>({p,...medirVendas(vendas,date,period,p.id)}))
+    .filter(x=>x.qtd>0).sort((a,b)=>b.qtd-a.qtd||b.bruto-a.bruto||a.p.nome.localeCompare(b.p.nome,"pt-BR")),
+    [produtos,vendas,date,period,id]);
   const metrics = [
     {id:"faturamento",title:"Faturamento",value:cash(r.bruto),icon:CircleDollarSign,tone:undefined},
     {id:"contribuicao",title:"Contribuição",value:cash(r.custosCompletos?r.resultado:null),icon:TrendingUp,tone:"mint"},
     {id:"media",title:"Vendas por dia",value:num(r.qtd/period,2)+" un.",icon:Package,tone:"blue"},
-    {id:"meta",title:id?"Dias com 2+ un.":"Produtos com média ≥ 2",value:(id?r.meta:listas.filter(v=>v.qtd>=period*2).length)+" / "+(id?period:listas.length),icon:Target,tone:"orange"},
+    {id:"meta",title:id?"Dias com 2+ un.":"Produtos com média ≥ 2",value:(id?r.meta:listas.filter(v=>v.qtd>=period*2).length)+" / "+(id?period:channel||payment?listas.length:produtos.length),icon:Target,tone:"orange"},
     {id:"unidades",title:"Unidades vendidas",value:num(r.qtd)+" un.",icon:Package,tone:"blue"},
     {id:"pedidos",title:"Pedidos válidos",value:num(r.pedidos),icon:ShoppingBag,tone:"blue"},
     {id:"ticket",title:"Ticket médio por pedido",value:cash(r.pedidos&&r.brutosCompletos?Math.round(r.bruto/r.pedidos):null),icon:CircleDollarSign,tone:undefined},
@@ -503,8 +504,13 @@ export function Results({
           ))}
         </div>
       </div>
-      <div className="m-card m-table">
+      <section className="m-card result-products" aria-labelledby="result-products-title">
+        <div className="m-row result-head result-products-head">
+          <div><h2 id="result-products-title">Produtos vendidos <span className="m-count">{listas.length}</span></h2>
+            <small>Somente produtos com vendas válidas nos filtros selecionados.</small></div>
+        </div>
         {listas.length ? (
+          <div className="m-table" tabIndex={0} role="region" aria-label="Resultados por produto">
           <table>
             <thead>
               <tr>
@@ -527,9 +533,9 @@ export function Results({
                   <td>
                     {p.estoque ? <button className="m-text" onClick={() => p.estoque && product(p.estoque)}>
                       <Figura p={p.estoque} />
-                      {p.nome}
+                      <span><b>{p.nome}</b><small>{p.sku}</small></span>
                       <ArrowRight size={14} />
-                    </button> : <b>{p.nome}</b>}
+                    </button> : <span className="result-product-name"><b>{p.nome}</b>{p.sku && <small>{p.sku}</small>}</span>}
                   </td>
                   <td>{qtd}</td>
                   <td className={qtd >= period * 2 ? "mint" : ""}>
@@ -547,10 +553,14 @@ export function Results({
               ))}
             </tbody>
           </table>
+          </div>
         ) : (
-          <Empty title="Nenhum produto neste filtro" />
+          <Empty title="Nenhum produto com vendas neste filtro">
+            <small>Amplie o período ou ajuste os outros filtros para ver mais produtos.</small>
+            {period < 90 && <button className="m-btn" onClick={()=>set(90)}>Ver últimos 90 dias</button>}
+          </Empty>
         )}
-      </div>
+      </section>
       <small>
         Período até hoje, com os dias sem venda. Contribuição é o faturamento
         menos custo das unidades e descontos registrados. Pedidos cancelados
