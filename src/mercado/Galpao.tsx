@@ -213,7 +213,7 @@ function Galpao3D({
       ) : (
         <>
           <canvas
-            aria-label="Galpão 3D. Arraste para girar e use a roda do mouse para zoom. Selecione as caixas ou use a lista de produtos."
+            aria-label="Galpão 3D. Arraste para girar. Use os botões de zoom ou a roda do mouse. Selecione as caixas ou use a lista de produtos."
             ref={canvas}
           />
           <div hidden ref={tooltip} className="m-tooltip" />

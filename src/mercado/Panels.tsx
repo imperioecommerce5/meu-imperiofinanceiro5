@@ -511,9 +511,9 @@ export function Results({
         </div>
         {listas.length ? (
           <div className="m-table" tabIndex={0} role="region" aria-label="Resultados por produto">
-          <table>
-            <thead>
-              <tr>
+          <table role="table" aria-labelledby="result-products-title">
+            <thead role="rowgroup">
+              <tr role="row">
                 {[
                   "Produto",
                   "Unidades",
@@ -524,33 +524,33 @@ export function Results({
                   "Margem",
                   "Contribuição",
                 ].map((s) => (
-                  <th key={s}>{s}</th>
+                  <th key={s} role="columnheader" scope="col">{s}</th>
                 ))}
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {listas.map(({ p, qtd, meta, bruto, resultado, custosCompletos, brutosCompletos }) => (
-                <tr key={p.id}>
-                  <td>
+                <tr role="row" key={p.id}>
+                  <td role="cell">
                     {p.estoque ? <button className="m-text" onClick={() => p.estoque && product(p.estoque)}>
                       <Figura p={p.estoque} />
                       <span><b>{p.nome}</b><small>{p.sku}</small></span>
                       <ArrowRight size={14} />
                     </button> : <span className="result-product-name"><b>{p.nome}</b>{p.sku && <small>{p.sku}</small>}</span>}
                   </td>
-                  <td>{qtd}</td>
-                  <td>{cash(brutosCompletos ? bruto : null)}</td>
-                  <td className={qtd >= period * 2 ? "mint" : ""}>
+                  <td role="cell" data-label="Unidades">{qtd}</td>
+                  <td role="cell" data-label="Faturamento">{cash(brutosCompletos ? bruto : null)}</td>
+                  <td role="cell" data-label="Média/dia" className={qtd >= period * 2 ? "mint" : ""}>
                     {num(qtd / period, 2)}
                   </td>
-                  <td>
+                  <td role="cell" data-label="Dias com 2+">
                     {meta} / {period}
                   </td>
-                  <td>
+                  <td role="cell" data-label="Cobertura do estoque">
                     {!channel && !payment && qtd && p.estoque ? num((total(p.estoque) * period) / qtd, 1) + " dias" : "—"}
                   </td>
-                  <td>{pct(bruto && custosCompletos && brutosCompletos ? (resultado / bruto) * 100 : null)}</td>
-                  <td>{cash(custosCompletos ? resultado : null)}</td>
+                  <td role="cell" data-label="Margem">{pct(bruto && custosCompletos && brutosCompletos ? (resultado / bruto) * 100 : null)}</td>
+                  <td role="cell" data-label="Contribuição">{cash(custosCompletos ? resultado : null)}</td>
                 </tr>
               ))}
             </tbody>

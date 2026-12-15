@@ -513,9 +513,10 @@ if(epoca==="natal"){
   }
   const paint = renderer ? null : software(canvas, scene, parts, highlights);
   for (const p of parts) p.o.removeFromParent();
+  const compact = matchMedia("(max-width: 600px)");
   const pointer = new T.Vector2(),
     ray = new T.Raycaster(),
-    home = new T.Vector3(0, 1.52, 0),
+    home = new T.Vector3(0, compact.matches ? 2.665 : 1.52, 0),
     center = home.clone(),
     dest = home.clone();
   const clamp = T.MathUtils.clamp,
@@ -537,7 +538,14 @@ if(epoca==="natal"){
     pitch += (elevation - pitch) * k;
     zoom += (scale - zoom) * k;
     center.lerp(dest, k);
-    const w = Math.max(23.4, 14.10 * aspect) / zoom;
+    // Reserve a margin around the walls and floor in narrow viewports.
+    const x = 20.35, z = 13.44, y = 6.67;
+    const ax = Math.abs(Math.cos(yaw)), az = Math.abs(Math.sin(yaw));
+    const phoneWidth = 1.06 * Math.max(
+      x * ax + z * az,
+      aspect * (Math.cos(pitch) * y + Math.sin(pitch) * (x * az + z * ax)),
+    );
+    const w = (compact.matches ? phoneWidth : Math.max(23.4, 14.10 * aspect)) / zoom;
     Object.assign(cam, {
       left: -w / 2,
       right: w / 2,
@@ -575,6 +583,13 @@ if(epoca==="natal"){
     }
   });
   resize.observe(canvas);
+  function changeViewport() {
+    const atHome = dest.equals(home);
+    home.y = compact.matches ? 2.665 : 1.52;
+    if (atHome) dest.copy(home);
+    request();
+  }
+  compact.addEventListener("change", changeViewport);
   function hit(e: PointerEvent) {
     const b = canvas.getBoundingClientRect();
     pointer.set(
@@ -671,7 +686,7 @@ if(epoca==="natal"){
       if (pt) {
         angle = active % 9 < 3 ? 1.01 : 0.29;
         elevation = 0.34;
-        scale = 1.58;
+        scale = compact.matches ? 1.34 : 1.58;
         dest.copy(pt).multiplyScalar(0.79);
       } else {
         angle = 0.53;
@@ -683,6 +698,7 @@ if(epoca==="natal"){
     },
     dispose() {
       resize.disconnect();
+      compact.removeEventListener("change", changeViewport);
       canvas.removeEventListener("wheel",wheel);
       cancelAnimationFrame(raf);
       canvas.oncontextmenu =

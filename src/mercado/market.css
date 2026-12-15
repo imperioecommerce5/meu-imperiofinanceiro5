@@ -1628,3 +1628,169 @@
 .result-products td:first-child small {
   display: block;
 }
+
+/* The scene owns its height when these sections are stacked. */
+@media (max-width: 899px) {
+  .ml-center .m-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-auto-rows: auto;
+    align-items: start;
+  }
+  .ml-center .m-map {
+    min-width: 0;
+  }
+}
+@media (max-width: 600px) {
+  .ml-center .m-map.m-galpao-claro:not(:has(.m-flat)):not(.m-max) {
+    height: clamp(292px, 76vw, 338px);
+  }
+  .ml-center .m-map.m-galpao-claro {
+    --map-top: 60px;
+    --map-bottom: 56px;
+  }
+  .ml-center .m-map.m-galpao-claro.m-max {
+    --map-top: calc(60px + env(safe-area-inset-top));
+    --map-bottom: calc(56px + env(safe-area-inset-bottom));
+    min-height: 0;
+  }
+  .ml-center .m-map.m-galpao-claro canvas {
+    top: var(--map-top);
+    height: calc(100% - var(--map-top) - var(--map-bottom));
+    touch-action: pan-y pinch-zoom;
+  }
+  .ml-center .m-map.m-max canvas {
+    touch-action: none;
+  }
+  .ml-center .m-mapbar {
+    padding: 8px 8px 0;
+  }
+  .ml-center .m-map.m-max .m-mapbar {
+    padding-top: calc(8px + env(safe-area-inset-top));
+  }
+  .ml-center .m-sector select,
+  .ml-center .m-mapbar .m-pill,
+  .ml-center .m-mapbar .m-icon,
+  .ml-center .m-controls .m-icon {
+    min-height: 44px;
+  }
+  .ml-center .m-mapbar .m-icon,
+  .ml-center .m-controls .m-icon {
+    width: 44px;
+  }
+  .ml-center .m-mapfooter {
+    min-height: var(--map-bottom);
+    padding: 8px 148px 8px 12px;
+    font-size: 11px;
+  }
+  .ml-center .m-mapfooter span {
+    font-size: inherit;
+  }
+  .ml-center .m-mapfooter > span {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .ml-center .m-mapfooter .m-wheelhint {
+    display: none;
+  }
+  .ml-center .m-map.m-max .m-mapfooter {
+    padding-bottom: calc(8px + env(safe-area-inset-bottom));
+  }
+  .ml-center .m-map:has(.m-flat) .m-mapfooter {
+    min-height: 36px;
+    padding-right: 12px;
+  }
+  .ml-center .m-controls {
+    bottom: 5px;
+    right: 6px;
+  }
+  .ml-center .m-map.m-max .m-controls {
+    bottom: calc(5px + env(safe-area-inset-bottom));
+  }
+  .ml-center .m-stock-list {
+    padding: 12px;
+  }
+  .ml-center .m-stock-list .m-search input,
+  .ml-center .m-popup input:not([type="checkbox"]):not([type="file"]),
+  .ml-center .m-popup select,
+  .ml-center .m-popup textarea,
+  .ml-center .result-filter select {
+    font-size: 16px;
+  }
+  .ml-center .m-stock-list .m-search input,
+  .ml-center .m-stock-list .m-icon,
+  .ml-center .m-stock-actions .m-btn {
+    min-height: 44px;
+  }
+  .ml-center .m-stock-actions {
+    margin-inline: 7px;
+  }
+  .ml-center .m-stock-actions .m-btn {
+    flex: 1 1 auto;
+  }
+  .ml-center .m-stock-row .m-item {
+    gap: 9px;
+  }
+  .ml-center .m-stock-row .m-qty {
+    flex-shrink: 0;
+  }
+  .ml-center .m-stock-row .m-figure {
+    width: 34px;
+    height: 34px;
+    flex: 0 0 34px;
+  }
+  .ml-center .m-heading > .m-actions {
+    flex-wrap: wrap;
+  }
+  .ml-center .m-heading > .m-actions > .m-btn {
+    flex: 1 0 auto;
+    min-height: 44px;
+  }
+
+  /* Keep all metrics legible without stretching or panning the page. */
+  .ml-center .result-products .m-table {
+    overflow: visible;
+  }
+  .ml-center .result-products table,
+  .ml-center .result-products tbody {
+    display: block;
+    white-space: normal;
+  }
+  .ml-center .result-products thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .ml-center .result-products tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 18px;
+    padding: 13px 15px;
+    border-top: 1px solid var(--border);
+  }
+  .ml-center .result-products tbody td {
+    min-width: 0;
+    border: 0;
+    padding: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .ml-center .result-products .m-table td:first-child {
+    grid-column: 1 / -1;
+    min-width: 0;
+    max-width: none;
+    margin-bottom: 1px;
+  }
+  .ml-center .result-products td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--muted);
+    font-size: 11px;
+    margin-bottom: 2px;
+  }
+  .ml-center .result-products td[data-label="Faturamento"] {
+    font-weight: 700;
+  }
+}
