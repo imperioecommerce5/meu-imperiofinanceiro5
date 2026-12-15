@@ -3,6 +3,13 @@ import { software } from "./semWebGL";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { type Produto, total, prateleira, situacao } from "./core";
 
+export function epocaGalpao(now=new Date()){
+ const d=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(now);
+ const field=k=>Number(d.find(x=>x.type===k).value);
+ const day=field("year")*10000+field("month")*100+field("day");
+ return day>=20261201&&day<=20261231?"natal":day>=20270101&&day<=20270107?"ano-novo":"normal";
+}
+
 // World units are local to a 9-bin warehouse. One shelf = one SKU, not one unit per carton.
 export function montar(
   canvas: HTMLCanvasElement,
@@ -10,6 +17,7 @@ export function montar(
   inicio: number,
   select: (pos: number) => void,
   hover: (pos: number, x: number, y: number) => void,
+  epoca = epocaGalpao(),
 ) {
   const context = canvas.getContext("webgl2", {
     antialias: true,
@@ -68,7 +76,9 @@ export function montar(
     if (!geo.has(key))
       geo.set(
         key,
-        b > 0
+        b === -2
+          ? new T.CylinderGeometry(0, w, h, 18)
+          : b > 0
           ? new RoundedBoxGeometry(w, h, d, 1, b)
           : b < 0
             ? new T.CylinderGeometry(w, w, h, 24)
@@ -178,9 +188,36 @@ export function montar(
     c.fill();
   });
   const floor = group(scene, 0, 0, 0);
-  block(floor, 0x1d2739, 0, -0.38, 0, 15.55, 0.57, 8.95, 0.17);
-  block(floor, 0x617186, 0, -0.12, 0, 15.45, 0.27, 8.85, 0.1);
-  block(floor, 0x455368, 0, 0.008, 0, 15.23, 0.02, 8.63);
+block(floor,1910585,0,-.38,0,19.85,.57,11.88,.17),block(floor,6386054,0,-.12,0,19.72,.27,11.77,.1),block(floor,4543336,0,.008,0,19.5,.02,11.56);
+for(const zz of[-5.58,5.58])block(floor,0xd5a953,0,.032,zz,18.95,.007,.065);
+for(const xx of[-9.58,9.58])block(floor,0xd5a953,xx,.032,0,.065,.007,11.14);
+/* Every wall is an inward-facing plane in the same 3D world as the shelves.
+   Back-face culling keeps the near walls open when the camera orbits. */
+function warehouseWall(loading: boolean,wallsz: number,left: number,back: number,yaw: number){
+ const paper=tex(704,224,ctx=>{
+ const grad=ctx.createLinearGradient(0,0,0,224);grad.addColorStop(0,"#a49d91");grad.addColorStop(1,"#e3d4be");ctx.fillStyle=grad;ctx.fillRect(0,0,704,224);
+ ctx.fillStyle="#334453";for(let x=0;x<704;x+=24)ctx.fillRect(x,0,1,224);
+ ctx.fillStyle="#73645a";ctx.fillRect(0,187,704,37);
+ ctx.fillStyle="#b39964";ctx.fillRect(0,183,704,2);
+ ctx.fillStyle="#978b7d";for(const x of[0,162,352,540,694])ctx.fillRect(x,0,10,224);
+ ctx.fillRect(0,0,704,13);
+ const windowGradient=ctx.createLinearGradient(0,35,0,110);windowGradient.addColorStop(0,"#819eaa");windowGradient.addColorStop(1,"#435d6e");
+ for(const x of (loading?[53,253]:[82,300,519])){
+ ctx.fillStyle="#182633";ctx.fillRect(x-5,42,122,59);ctx.fillStyle=windowGradient;ctx.fillRect(x,47,112,49);ctx.fillStyle="#243a49";ctx.fillRect(x+54,47,4,49);ctx.fillRect(x,70,112,3);ctx.fillStyle="#72848b";ctx.fillRect(x+2,48,108,2);
+ }
+ if(loading){
+ ctx.fillStyle="#1b2935";ctx.fillRect(451,35,196,189);ctx.fillStyle="#526474";ctx.fillRect(461,46,176,178);
+ for(let y=54;y<223;y+=10){ctx.fillStyle="#344654";ctx.fillRect(461,y,176,1);}
+ ctx.fillStyle="#253440";ctx.fillRect(520,24,56,19);ctx.fillStyle="#f1c986";ctx.font="bold 10px system-ui";ctx.textAlign="center";ctx.fillText("EXPEDIÇÃO",548,37);
+ }
+ });
+ const anchor=group(scene,left,2.92,back,yaw);
+ sign(anchor,paper,0,0,0,wallsz,6.15);
+}
+warehouseWall(false,20.35,0,-6.72,0);
+warehouseWall(false,20.35,0,6.72,Math.PI);
+warehouseWall(false,13.43,-10.17,0,Math.PI/2);
+warehouseWall(false,13.43,10.17,0,-Math.PI/2);
   for (let x = -6; x < 7; x += 2)
     block(floor, 0x37475c, x, 0.02, 0, 0.018, 0.004, 8.59);
   for (let z = -3; z < 4; z += 2)
@@ -385,9 +422,9 @@ export function montar(
     sign(fin, name, 0, 0, 0.055, 1.01, 0.65);
     sign(fin, name, 0, 0, -0.055, 1.01, 0.65).rotation.y = Math.PI;
   }
-  rack(0, -5.83, 1.0, Math.PI / 2);
-  rack(1, -3.1, -2.67, 0);
-  rack(2, 2.75, -2.67, 0);
+  rack(0, -6.25, .42, Math.PI / 2);
+  rack(1, -3.1, -3.52, 0);
+  rack(2, 3.06, -3.52, 0);
   // Dock guards, pallet and electric lift truck.
   for (const [x, z] of [
     [-4.17, 3.37],
@@ -400,93 +437,64 @@ export function montar(
     for (const y of [0.46, 0.76])
       block(floor, ink, x, y, z, 0.124, 0.14, 0.124, -1);
   }
-  const lift = group(scene, 2.32, 0.03, 1.83, 0.2);
-  sign(lift, ao, -0.17, 0.009, 0, 5.7, 3.28, true);
-  const tyre = (x: number, z: number, s: number) => {
-    const w = group(lift, x, s, z);
-    w.rotation.x = Math.PI / 2;
-    block(w, 0x151b26, 0, 0, 0, s, 0.29, s, -1);
-    block(w, 0x778699, 0, 0, 0, s * 0.62, 0.304, s, -1);
-    block(w, ink, 0, 0, 0, s * 0.32, 0.316, s, -1);
-    block(w, 0xbbc3c9, 0, 0, 0, s * 0.135, 0.32, s, -1);
-  };
-  for (const sign of [-1, 1]) {
-    tyre(-0.9, 0.76 * sign, 0.446);
-    tyre(0.91, 0.74 * sign, 0.345);
-    block(lift, ink, -1.55, 1.49, 0.53 * sign, 0.164, 2.95, 0.13, 0.024);
-    block(lift, steel, -1.69, 1.47, 0.53 * sign, 0.09, 2.89, 0.086);
-    block(lift, 0x172336, -2.56, 0.175, 0.49 * sign, 1.93, 0.09, 0.133, 0.015);
-    block(lift, 0x151e2e, -1.71, 0.59, 0.49 * sign, 0.11, 0.89, 0.13);
-    block(lift, dark, 0.69, 1.88, 0.65 * sign, 0.11, 1.67, 0.11, 0.021);
-    block(
-      lift,
-      dark,
-      -0.8,
-      1.91,
-      0.65 * sign,
-      0.112,
-      1.65,
-      0.112,
-      0.02,
-    ).rotation.z = -0.1;
-    block(lift, gold, -0.99, 0.954, 0.66 * sign, 0.85, 0.145, 0.55, 0.06);
-  }
-  for (const y of [0.35, 1.02, 2.62])
-    block(lift, ink, -1.55, y, 0, 0.13, 0.14, 1.14);
-  block(lift, 0x989fab, -1.54, 1.48, 0, 0.089, 2.4, 0.12);
-  block(lift, ink, 0, 0.52, 0, 2.84, 0.52, 1.43, 0.1);
-  block(lift, 0xffb20d, 0.27, 0.933, 0, 2.34, 0.63, 1.47, 0.13);
-  block(lift, 0xfaa90a, 1.16, 1.32, 0, 0.67, 0.46, 1.5, 0.115);
-  block(lift, ink, 1.39, 0.69, 0, 0.24, 0.38, 1.51, 0.08);
-  block(lift, ink, 0.19, 1.37, 0, 0.68, 0.21, 0.75, 0.09);
-  block(lift, ink, 0.49, 1.64, 0, 0.17, 0.65, 0.757, 0.08).rotation.z = -0.14;
-  block(lift, dark, -0.71, 1.44, 0, 0.08, 0.69, 0.08).rotation.z = -0.32;
-  block(lift, ink, -0.59, 1.75, 0, 0.247, 0.074, 0.24, -1).rotation.z = 0.78;
-  block(lift, 0xffbe16, 0, 2.762, 0, 1.98, 0.15, 1.64, 0.06);
-  for (let i = 0; i < 4; i++)
-    block(lift, ink, 0.38 - 0.24 * i, 2.841, 0, 0.108, 0.017, 1.04);
-  block(lift, ink, 0.71, 2.907, 0.57, 0.108, 0.119, 0.12, -1);
-  block(lift, 0xff7317, 0.71, 3.035, 0.57, 0.09, 0.15, 0.1, -1);
-  sign(lift, stripe, 0.09, 0.916, 0.742, 0.92, 0.17);
-  for (const z of [-0.52, 0.52])
-    block(lift, 0xec402a, 1.496, 1.371, z, 0.037, 0.119, 0.24);
-  const pallet = group(scene, -1.86, 0.041, 2.64, -0.08);
-  sign(pallet, ao, 0, 0.005, 0, 3.3, 2.27, true);
-  for (const x of [-0.84, 0, 0.84])
-    block(pallet, 0x93582f, x, 0.122, 0, 0.19, 0.206, 1.68);
-  for (let i = 0; i < 6; i++)
-    block(
-      pallet,
-      0xd7a474,
-      0,
-      0.261,
-      -0.735 + i * 0.29,
-      2.28,
-      0.09,
-      0.24,
-      0.01,
-    );
-  for (const z of [-0.72, 0.72])
-    for (const x of [-1.06, 1.06]) {
-      block(pallet, 0x95a8b6, x, 0.675, z, 0.04, 0.75, 0.04);
-    }
-  if (produtos.some((p) => p.local > 0)) {
-    for (let i = 0; i < 2; i++)
-      carton(pallet, -0.52 + i * 1.04, 0.31, 0, 0.97, 0.73, 1.32, 4 + i);
-    carton(pallet, -0.46, 1.04, -0.06, 0.91, 0.63, 0.95, 1);
-  }
+/* Ambiente decorativo; nenhuma das peças abaixo participa da seleção. */
+const staging=group(floor,7.27,.04,-.48);
+const sign=tex(352,90,ctx=>{ctx.fillStyle="#192431";ctx.fillRect(0,0,352,90);ctx.fillStyle="#ffd47c";ctx.fillRect(0,0,352,8);ctx.font="800 34px system-ui";ctx.textAlign="center";ctx.fillText("EMBALAGEM",176,58)});
+sign(staging,ao,0,.005,-.14,3.3,1.6,!0);
+for(const x of[-1.05,1.05])for(const z of[-.39,.39])block(staging,0x384958,x,.44,z,.09,.88,.09,.015);
+block(staging,0x344454,0,.18,0,2.13,.085,.76,.022);
+block(staging,0xA27550,0,.94,0,2.33,.12,.90,.045);
+block(staging,0x575957,0,.999,0,2.17,.018,.78,.012);
+block(staging,0xBC8F55,-.67,1.19,-.12,.58,.36,.46,.038);
+block(staging,0xE0BA81,-.67,1.375,-.12,.07,.015,.47);
+sign(staging,Y,-.64,1.24,.117,.21,.14);
+block(staging,0x273542,.55,1.04,.095,.66,.07,.41,.025);
+block(staging,0xACBAC2,.55,1.086,.095,.55,.035,.33,.021);
+const tape=block(staging,0xD8AA63,.14,1.124,-.20,.2,.118,.2,-1);tape.rotation.z=Math.PI/2;
+for(const x of[-1.09,1.09])block(staging,0x405164,x,1.29,-.40,.06,.76,.06,.012);
+block(staging,0x202c39,0,1.73,-.40,2.2,.29,.065,.045);
+sign(staging,sign,0,1.73,-.362,2.14,.25);
+for(let x=0;x<5;x++)block(floor,0xA78650,4.36+x*.565,.04,2.80,.31,.006,.035);
 
-  // A doca usa uma área própria para abrir o registro de movimentação.
-  for (const [parent, w, h, d] of [
-    [lift, 3.4, 2.8, 1.7],
-    [pallet, 2.35, 1.28, 1.68],
-  ] as const) {
-    const hit = new T.Mesh(geometry(w, h, d, 0), hitMat);
-    hit.position.y = h / 2;
-    hit.userData.pos = -2;
-    parent.add(hit);
-    picks.push(hit);
-  }
+const decor=group(floor,-6.48,.038,3.83,.28);decor.scale.setScalar(.90);
+function placaFesta(lines: string[],x: number,y: number,z: number,width: number,height: number){
+ const mat=tex(512,180,ctx=>{
+ const fill=ctx.createLinearGradient(0,0,512,180);fill.addColorStop(0,"#22212a");fill.addColorStop(1,"#101822");ctx.fillStyle=fill;ctx.fillRect(0,0,512,180);
+ ctx.strokeStyle="#e9ba68";ctx.lineWidth=6;ctx.strokeRect(7,7,498,166);ctx.textAlign="center";
+ ctx.fillStyle="#fff0c2";ctx.font="700 24px system-ui";ctx.fillText(lines[0],256,58);
+ ctx.fillStyle="#ffd77d";ctx.font="900 68px system-ui";ctx.fillText(lines[1],256,130);
+ });
+ block(decor,0x201c25,x,y,z-.035,width+.1,height+.08,.06,.032);
+ sign(decor,mat,x,y,z+.004,width,height);
+}
+if(epoca==="natal"){
+ sign(decor,ao,0,.007,0,3.4,3.1,!0);
+ block(decor,0x7c372e,0,.16,0,.53,.32,.53,-1);
+ block(decor,0xc29251,0,.31,0,.56,.07,.56,-1);
+ block(decor,0x754e30,0,.51,0,.13,.43,.13,-1);
+ const layers=[{y:.96,r:1.01,h:1.18},{y:1.35,r:.87,h:1.12},{y:1.73,r:.71,h:1.01},{y:2.07,r:.57,h:.95},{y:2.40,r:.41,h:.80},{y:2.67,r:.27,h:.67}];
+ layers.forEach(({y,r,h},i)=>{
+ block(decor,[0x1c553e,0x21684b,0x1a553e,0x287451,0x1f6448,0x317b56][i],0,y,0,r,h,r,-2).rotation.y=i*.26;
+ let count=13-i;
+ for(let k=0;k<count;k++){
+ const a=k*2*Math.PI/count+i*.62, rad=r*(.77+.14*(k%3)/2), py=y-h*.37+(k%3)*.035;
+ if(k%4===0)block(decor,0x225f46,Math.cos(a)*r*.78,py+.13,Math.sin(a)*r*.78,.24,.43,.24,-2);
+ const gold=k%3!==1, c=gold?[0xffc568,0xffe4a2][k%2]:0xb93439;
+ block(decor,c,Math.cos(a)*rad,py,Math.sin(a)*rad,.105-i*.006,.115-i*.006,.105-i*.006,.018).rotation.y=a;
+ const aa=a+.17;block(decor,0xffe9a6,Math.cos(aa)*r*.91,py-.04,Math.sin(aa)*r*.91,.045,.045,.045,.009);
+ }
+ });
+ const star=tex(192,192,ctx=>{
+ ctx.translate(96,96);ctx.shadowColor="#ffbf52";ctx.shadowBlur=15;ctx.fillStyle="#ffe59b";ctx.strokeStyle="#fff2c8";ctx.lineWidth=4;ctx.beginPath();
+ for(let a=0;a<10;a++){let rad=a%2?31:68,ang=-Math.PI/2+a*Math.PI/5;let x=Math.cos(ang)*rad,y=Math.sin(ang)*rad;a?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.closePath();ctx.fill();ctx.stroke();
+ });sign(decor,star,0,3.07,.02,.64,.64);sign(decor,star,0,3.07,-.02,.64,.64).rotation.y=Math.PI;
+}else if(epoca==="ano-novo"){
+ sign(decor,ao,0,.007,0,3.75,2.4,!0);
+ for(const x of[-1.48,1.48]){block(decor,0x3c4551,x,.09,0,.35,.16,.35,.045);block(decor,0xa98242,x,.99,0,.065,1.94,.065,.012);}
+ placaFesta(["FELIZ ANO NOVO","2027"],0,1.62,.06,2.85,.98);
+ for(let k=0;k<10;k++){const xx=(k-4.5)*.28,y=2.22+.17*Math.cos(k*2.1);block(decor,k%2?0xb5b8bf:0xffd480,xx,y,.11,.066,.09,.042,.01).rotation.z=k*.35}
+}
+
   scene.updateMatrixWorld(true);
   const batches = new Map<T.BufferGeometry, typeof parts>();
   for (const part of parts) {
@@ -529,7 +537,7 @@ export function montar(
     pitch += (elevation - pitch) * k;
     zoom += (scale - zoom) * k;
     center.lerp(dest, k);
-    const w = Math.max(18.7, 11.85 * aspect) / zoom;
+    const w = Math.max(23.4, 14.10 * aspect) / zoom;
     Object.assign(cam, {
       left: -w / 2,
       right: w / 2,
@@ -586,6 +594,14 @@ export function montar(
     canvas.style.cursor = "grab";
     request();
   };
+  const wheel = (e: WheelEvent) => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || !e.deltaY || Math.abs(e.deltaX)>Math.abs(e.deltaY)) return;
+    e.preventDefault();
+    const dy=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?Math.max(320,canvas.clientHeight):1);
+    scale=clamp(scale*Math.exp(-clamp(dy,-300,300)*.0024),.68,2.8);
+    request();
+  };
+  canvas.addEventListener("wheel",wheel,{passive:false});
   canvas.onpointerdown = (e) => {
     if (!e.isPrimary) return;
     resetHover();
@@ -667,6 +683,7 @@ export function montar(
     },
     dispose() {
       resize.disconnect();
+      canvas.removeEventListener("wheel",wheel);
       cancelAnimationFrame(raf);
       canvas.oncontextmenu =
         canvas.onpointerdown =

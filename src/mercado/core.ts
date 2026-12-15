@@ -1,3 +1,4 @@
+import { lerHistorico, juntarHistorico, type HistoricoML } from "./historico";
 // O galpão registra unidades e centavos. Nenhuma operação produz um lançamento familiar.
 export const canais = ["Agência", "Flex", "Full"] as const;
 export type Canal = (typeof canais)[number];
@@ -65,6 +66,7 @@ export type Central = {
   movimentos: Movimento[];
   pedidos: Pedido[];
   estudos: Estudo[];
+  historicoML?: HistoricoML;
 };
 export type Operacao =
   | { tipo: "produto"; item: Produto }
@@ -80,7 +82,8 @@ export type Operacao =
   | { tipo: "pedido"; pedido: Pedido }
   | { tipo: "cancelar" | "liberar"; id: string }
   | { tipo: "analisar"; itens: Estudo[] }
-  | { tipo: "descartar"; id: string };
+  | { tipo: "descartar"; id: string }
+  | { tipo: "importarHistorico"; historico: HistoricoML };
 
 export const vazio = (): Central => ({
   produtos: [],
@@ -159,6 +162,7 @@ function validarEstudo(e: Estudo) {
 }
 export function validar(d: Central) {
   const { produtos, estudos, pedidos, movimentos } = d;
+  if (d.historicoML) lerHistorico(d.historicoML);
   if (![produtos, pedidos, estudos, movimentos].every(Array.isArray))
     falha("Dados da Central Mercado Livre inválidos.");
   if (!unicos(produtos.map((p) => p.sku)))
@@ -331,6 +335,9 @@ export function aplicar(
       d.estudos = [...op.itens, ...d.estudos.filter((e) => !ids.has(e.id))];
       break;
     }
+    case "importarHistorico":
+      d.historicoML = juntarHistorico(d.historicoML, op.historico);
+      break;
     case "descartar":
       d.estudos = d.estudos.filter((e) => e.id !== op.id);
       break;

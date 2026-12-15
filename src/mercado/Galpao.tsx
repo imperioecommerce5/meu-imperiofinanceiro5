@@ -46,7 +46,7 @@ import {
   findText,
   type Cash,
 } from "./ui";
-import { montar } from "./scene";
+import { montar, epocaGalpao } from "./scene";
 import { estoqueCSV } from "./importar";
 
 function Galpao3D({
@@ -72,6 +72,13 @@ function Galpao3D({
     [max, setMax] = useState(false),
     [map, setMap] = useState(false);
   const flat = failed || map;
+  const [epoca, setEpoca] = useState(() => epocaGalpao());
+  useEffect(() => {
+    const refresh = () => setEpoca(epocaGalpao());
+    const timer = window.setInterval(refresh, 10000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {window.clearInterval(timer); document.removeEventListener("visibilitychange", refresh);};
+  }, []);
   useEffect(() => {
     if (flat) return;
     const el = canvas.current!;
@@ -102,6 +109,7 @@ function Galpao3D({
             ) + "px";
           tip.style.top = Math.max(8, y - 45) + "px";
         },
+        epoca,
       );
     } catch {
       fallback();
@@ -111,10 +119,10 @@ function Galpao3D({
       api.current?.dispose();
       api.current = null;
     };
-  }, [produtos, inicio, flat]);
+  }, [produtos, inicio, flat, epoca]);
   useEffect(() => {
     api.current?.focus(selected?.pos ?? null);
-  }, [selected?.pos, produtos, inicio, flat]);
+  }, [selected?.pos, produtos, inicio, flat, epoca]);
   useEffect(() => {
     if (!max) return;
     const prev = document.body.style.overflow;
@@ -135,7 +143,7 @@ function Galpao3D({
   cb.current = pick;
   return (
     <section
-      className={"m-card m-map" + (max ? " m-max" : "")}
+      className={"m-card m-map m-galpao-claro" + (max ? " m-max" : "")}
       aria-label="Mapa do galpão"
     >
       <div className="m-mapbar">
@@ -205,7 +213,7 @@ function Galpao3D({
       ) : (
         <>
           <canvas
-            aria-label="Galpão 3D. Arraste para girar. Selecione as caixas ou use a lista de produtos."
+            aria-label="Galpão 3D. Arraste para girar e use a roda do mouse para zoom. Selecione as caixas ou use a lista de produtos."
             ref={canvas}
           />
           <div hidden ref={tooltip} className="m-tooltip" />
@@ -234,7 +242,7 @@ function Galpao3D({
         ) : (
           <span>
             <Rotate3D size={17} />
-            Arraste para girar <i />{" "}
+            Arraste para girar <i /> <span className="m-wheelhint">Roda do mouse para zoom</span> <i className="m-wheelhint" />{" "}
             {produtos.length ? "Toque nas caixas" : "Toque na estante"}
           </span>
         )}
