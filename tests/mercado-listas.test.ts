@@ -17,6 +17,7 @@ test("Galpão mantém a lista ao acompanhar produtos e Resultados cruza os quatr
       const pedido=(id,produto,data,canal,status)=>({id,ref:id,produto,data,canal,status,qtd:2,bruto:10000,custo:4000,descontos:1000});
       const d={...vazio(),produtos:[p("IMP-001","Produto recente",0,null),p("IMP-002","Produto antigo",11,1500),p("IMP-003","Produto cancelado",2,1800)],pedidos:[
         pedido("1","IMP-001","${day}","Agência","Liberado"),
+        pedido("4","IMP-001",diasAtras("${day}",10),"Agência","Liberado"),
         pedido("2","IMP-002",diasAtras("${day}",9),"Flex","A liberar"),
         pedido("3","IMP-003","${day}","Agência","Cancelado")
       ]};
@@ -55,6 +56,15 @@ test("Galpão mantém a lista ao acompanhar produtos e Resultados cruza os quatr
     node.value=value; node.dispatchEvent(new w.Event("change",{bubbles:true})); await pause();
   }
   const listed=()=>[...doc.querySelectorAll(".result-products tbody tr td:first-child b")].map(n=>n.textContent);
+  function faturamento(nome: string) {
+    const headers=[...doc.querySelectorAll(".result-products thead th")].map(x=>x.textContent);
+    const ix=headers.indexOf("Faturamento");
+    assert.ok(ix>=0);
+    const row=[...doc.querySelectorAll<HTMLTableRowElement>(".result-products tbody tr")]
+      .find(r=>r.cells[0].querySelector("b")?.textContent===nome);
+    assert.ok(row);
+    return row.cells[ix].textContent?.replace(/\s+/g," ");
+  }
   try {
     w.eval(code); await pause();
     const stock=el(".m-stock-list");
@@ -77,10 +87,13 @@ test("Galpão mantém a lista ao acompanhar produtos e Resultados cruza os quatr
     assert.match(stock.textContent!,/Nenhum produto encontrado/);
     await click("Resultados");
     assert.deepEqual(listed(),["Produto recente"]);
+    assert.equal(faturamento("Produto recente"),"R$ 100,00");
     await select("Período","14");
+    assert.equal(faturamento("Produto recente"),"R$ 200,00");
     assert.deepEqual(listed().sort(),["Produto antigo","Produto recente"]);
     await select("Envio","Flex");
     assert.deepEqual(listed(),["Produto antigo"]);
+    assert.equal(faturamento("Produto antigo"),"R$ 100,00");
     await select("Repasse","Liberado");
     assert.deepEqual(listed(),[]);
     await select("Repasse","A liberar");

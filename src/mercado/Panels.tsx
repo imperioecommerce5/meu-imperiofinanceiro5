@@ -517,6 +517,7 @@ export function Results({
                 {[
                   "Produto",
                   "Unidades",
+                  "Faturamento",
                   "Média/dia",
                   "Dias com 2+",
                   "Cobertura do estoque",
@@ -538,6 +539,7 @@ export function Results({
                     </button> : <span className="result-product-name"><b>{p.nome}</b>{p.sku && <small>{p.sku}</small>}</span>}
                   </td>
                   <td>{qtd}</td>
+                  <td>{cash(brutosCompletos ? bruto : null)}</td>
                   <td className={qtd >= period * 2 ? "mint" : ""}>
                     {num(qtd / period, 2)}
                   </td>
@@ -562,7 +564,7 @@ export function Results({
         )}
       </section>
       <small>
-        Período até hoje, com os dias sem venda. Contribuição é o faturamento
+        Período até hoje, com os dias sem venda. Faturamento é o valor bruto das vendas no recorte. Se faltar o valor bruto de alguma venda do produto, aparece “—”. Contribuição é o faturamento
         menos custo das unidades e descontos registrados. Pedidos cancelados
         ficam fora dos cálculos. Nas vendas vinculadas do Mercado Livre, contribuição é o líquido do relatório menos o custo unitário cadastrado × quantidade; margem é a contribuição dividida pelo bruto. Sem custo ou líquido informado, aparece “—”.
       </small>
