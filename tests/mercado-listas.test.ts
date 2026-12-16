@@ -67,6 +67,15 @@ test("Galpão mantém a lista ao acompanhar produtos e Resultados cruza os quatr
   }
   try {
     w.eval(code); await pause();
+    assert.equal(el("h1").textContent,"Visão geral");
+    const overview=el(".m-overview");
+    assert.match(overview.textContent!,/FaturamentoR\$\s*100,00/);
+    assert.match(overview.textContent!,/No galpão12 un\./);
+    assert.equal(overview.querySelectorAll(".sales-bars > div").length,7);
+    await click("14d",overview);
+    assert.match(overview.textContent!,/FaturamentoR\$\s*300,00/);
+    assert.equal(overview.querySelectorAll(".sales-bars > div").length,14);
+    await click("Abrir galpão",overview);
     const stock=el(".m-stock-list");
     assert.equal(stock.querySelectorAll(".m-stock-row").length,3);
     await click("Ver estoque e histórico de Produto antigo (IMP-002)",stock);

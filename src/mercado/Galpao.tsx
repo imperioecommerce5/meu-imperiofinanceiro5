@@ -49,7 +49,7 @@ import {
 import { montar, epocaGalpao } from "./scene";
 import { estoqueCSV } from "./importar";
 
-function Galpao3D({
+export function Galpao3D({
   produtos,
   inicio,
   selected,

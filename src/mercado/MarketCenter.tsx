@@ -12,6 +12,8 @@ import {
   Upload,
   CheckCircle2,
   Boxes,
+  LayoutDashboard,
+  ChevronRight,
 } from "lucide-react";
 import {
   aplicar,
@@ -22,11 +24,13 @@ import {
 } from "./core";
 import { exemplo } from "./demo";
 import { Galpao } from "./Galpao";
+import { Overview } from "./Overview";
 import { Forms, type Modal } from "./Forms";
 import { RadarPage, Orders, Results } from "./Panels";
 import { real, IconButton } from "./ui";
 import "./market.css";
 const tabs = [
+  ["Visão geral", LayoutDashboard, "Visão geral"],
   ["Galpão", Warehouse, "Galpão virtual"],
   ["Radar", Radar, "Radar de produtos"],
   ["Pedidos", ShoppingBag, "Pedidos"],
@@ -60,7 +64,7 @@ export default function MarketCenter({
   back,
   persist,
 }: Props) {
-  const [page, setPage] = useState(0),
+  const [page, setPage] = useState(-1),
     [id, setId] = useState(""),
     [grupo, setGrupo] = useState(0),
     [channel, setChannel] = useState(0);
@@ -123,7 +127,7 @@ export default function MarketCenter({
   const vender = (p?: Produto) => show({ tipo: "pedido", p });
   const selected = d.produtos.find((x) => x.id === id);
   return (
-    <div className="ml-center">
+    <div className="ml-center m-personal-seller">
       <header className="m-top">
         <div className="m-wrap m-topin">
           <div className="m-brand">
@@ -139,11 +143,12 @@ export default function MarketCenter({
             {tabs.map(([name, Icon], i) => (
               <button
                 key={name}
-                aria-current={page === i ? "page" : undefined}
-                onClick={() => go(i)}
+                aria-current={page === i - 1 ? "page" : undefined}
+                onClick={() => go(i - 1)}
               >
                 <Icon size={18} />
-                {name}
+                <span>{name}</span>
+                {page === i - 1 && <ChevronRight className="m-nav-arrow" size={15} />}
               </button>
             ))}
           </nav>
@@ -161,7 +166,7 @@ export default function MarketCenter({
         </div>
       </header>
       <main className="m-wrap m-main">
-        {page>1 && !demo && conexao && <div className="m-state" role="status">
+        {(page === -1 || page > 1) && !demo && conexao && <div className="m-state" role="status">
           <i className={"m-dot "+(conexao.connected?"mint":"gold")}/>
           {conexao.connected
             ? conexao.lastUpdate ? "Mercado Livre conectado · Última atualização: "+new Date(conexao.lastUpdate).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo"}) : "Mercado Livre conectado · Aguardando atualização de pedidos"
@@ -169,7 +174,7 @@ export default function MarketCenter({
         </div>}
         <div className="m-row m-heading">
           <div>
-            <h1>{tabs[page][2]}</h1>
+            <h1>{tabs[page + 1][2]}</h1>
             <div className="m-state">
               <i
                 className={"m-dot " + (demo ? "gold" : error ? "red" : "mint")}
@@ -184,6 +189,11 @@ export default function MarketCenter({
             </div>
           </div>
           <div className="m-actions">
+            {page === -1 && (
+              <button className="m-btn primary" onClick={() => go(0)}>
+                <Warehouse size={18} /> Meu galpão
+              </button>
+            )}
             {page === 0 && (
               <>
                 {!!d.produtos.length && (
@@ -236,7 +246,9 @@ export default function MarketCenter({
             {error}
           </p>
         )}
-        {page === 0 ? (
+        {page === -1 ? (
+          <Overview d={d} date={date} cash={cash} focus={focus} go={go} action={show} />
+        ) : page === 0 ? (
           <Galpao
             {...{
               d,
