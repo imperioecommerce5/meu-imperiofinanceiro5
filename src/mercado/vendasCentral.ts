@@ -4,7 +4,7 @@ import { contribuicao, diasAtras, type Central, type Pedido, type Produto } from
 export type VendaCentral = {
   id: string; ref: string; produto: string; data: string; canal: string; qtd: number;
   bruto: number | null; liquido: number | null; contribuicao: number | null;
-  status: string; cancelado: boolean; manual?: Pedido;
+  status: string; situacaoOriginal?: string; cancelado: boolean; manual?: Pedido;
 };
 export function consolidarVendas(d: Central) {
   const catalogo = new Map(d.produtos.map(p => [p.id,{id:p.id,nome:p.nome,sku:p.sku,estoque:p}]));
@@ -33,7 +33,7 @@ export function consolidarVendas(d: Central) {
     const custo=vinculado?.custo ?? null;
     if (!produtos.has(produto)) produtos.set(produto,{id:produto,nome:r.produto,sku:r.anuncio});
     vendas.push({id:"ml:"+r.id,ref:"ML "+r.id.slice(-8),produto,data:r.data,canal:canal(r.modalidade),qtd:r.qtd,
-      bruto:r.bruto,liquido:r.liquido,contribuicao:custo!==null&&r.liquido!==null ? r.liquido-r.qtd*custo : null,status:r.cancelado?"Cancelado":r.situacao,cancelado:r.cancelado});
+      bruto:r.bruto,liquido:r.liquido,contribuicao:custo!==null&&r.liquido!==null ? r.liquido-r.qtd*custo : null,status:r.cancelado?"Cancelado":r.situacao,situacaoOriginal:r.situacao,cancelado:r.cancelado});
   }
   return {produtos,vendas};
 }

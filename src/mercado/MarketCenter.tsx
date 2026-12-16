@@ -14,6 +14,8 @@ import {
   Boxes,
   LayoutDashboard,
   ChevronRight,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from "lucide-react";
 import {
   aplicar,
@@ -64,6 +66,16 @@ export default function MarketCenter({
   back,
   persist,
 }: Props) {
+  const [railCompact, setRailCompact] = useState(() => {
+    try { return window.localStorage.getItem("mercado-menu-compacto") === "1"; }
+    catch { return false; }
+  });
+  function toggleRail() {
+    const next = !railCompact;
+    setRailCompact(next);
+    try { window.localStorage.setItem("mercado-menu-compacto", next ? "1" : "0"); }
+    catch { /* A preferência vale nesta sessão. */ }
+  }
   const [page, setPage] = useState(-1),
     [id, setId] = useState(""),
     [grupo, setGrupo] = useState(0),
@@ -127,7 +139,7 @@ export default function MarketCenter({
   const vender = (p?: Produto) => show({ tipo: "pedido", p });
   const selected = d.produtos.find((x) => x.id === id);
   return (
-    <div className="ml-center m-personal-seller">
+    <div className={"ml-center m-personal-seller" + (railCompact ? " m-rail-compact" : "")}>
       <header className="m-top">
         <div className="m-wrap m-topin">
           <div className="m-brand">
@@ -139,10 +151,19 @@ export default function MarketCenter({
               <small>MEU IMPÉRIO</small>
             </div>
           </div>
-          <nav aria-label="Seções da central">
+          <button className="m-rail-switch" type="button" onClick={toggleRail}
+            aria-expanded={!railCompact} aria-controls="mercado-central-secoes"
+            aria-label={railCompact ? "Expandir menu lateral" : "Recolher menu lateral"}
+            title={railCompact ? "Expandir menu lateral" : "Recolher menu lateral"}>
+            {railCompact ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
+            <span>Recolher menu</span>
+          </button>
+          <nav id="mercado-central-secoes" aria-label="Seções da central">
             {tabs.map(([name, Icon], i) => (
               <button
                 key={name}
+                aria-label={name}
+                title={name}
                 aria-current={page === i - 1 ? "page" : undefined}
                 onClick={() => go(i - 1)}
               >
@@ -158,9 +179,9 @@ export default function MarketCenter({
               icon={hidden ? EyeOff : Eye}
               action={toggle}
             />
-            <button className="m-btn m-back" onClick={() => back()}>
+            <button className="m-btn m-back" aria-label="Financeiro" title="Financeiro" onClick={() => back()}>
               <ArrowLeft size={16} />
-              Financeiro
+              <span>Financeiro</span>
             </button>
           </div>
         </div>

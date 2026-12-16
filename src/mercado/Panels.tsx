@@ -36,6 +36,7 @@ import {
 } from "./ui";
 import { Comparar, type Show } from "./Forms";
 import { consolidarVendas, medirVendas } from "./vendasCentral";
+import { situacaoPedido, situacoesPedido } from "./orderStatus";
 
 export function RadarPage({
   d,
@@ -264,10 +265,14 @@ export function Orders({
   show: Show;
 }) {
   const [q, set] = useState(""),
-    [f, filter] = useState("Todos");
+    [f, filter] = useState("Todos"),
+    [repasse, setRepasse] = useState("Todos");
   const {produtos,vendas}=useMemo(()=>consolidarVendas(d),[d]);
   const lista = vendas
-    .filter((v) => f === "Todos" || v.status === f)
+    .map((v) => ({ ...v, entrega: situacaoPedido(v.situacaoOriginal ?? v.status, v.cancelado) }))
+    .filter((v) => f === "Todos" || v.entrega === f)
+    .filter((v) => repasse === "Todos" ||
+      (repasse === "Não informado" ? !["Liberado", "A liberar"].includes(v.status) : repasse === v.status))
     .filter((v) =>
       findText(
         [
@@ -318,18 +323,27 @@ export function Orders({
           set={set}
           placeholder="Pedido, SKU, produto ou envio"
         />
-        <div className="m-chips">
-          {["Todos", "A liberar", "Liberado", "Cancelado"].map((s) => (
-            <button
-              key={s}
-              className={s === f ? "active" : ""}
-              onClick={() => filter(s)}
-            >
-              {s}
+        <div className="m-order-filters">
+          <label>Situação do pedido
+            <select aria-label="Situação do pedido" value={f} onChange={e => filter(e.target.value)}>
+              <option value="Todos">Todos os pedidos</option>
+              {situacoesPedido.map(s => <option key={s}>{s}</option>)}
+            </select>
+          </label>
+          <label>Repasse
+            <select aria-label="Repasse" value={repasse} onChange={e => setRepasse(e.target.value)}>
+              <option value="Todos">Todos os repasses</option>
+              <option>A liberar</option><option>Liberado</option><option>Não informado</option>
+            </select>
+          </label>
+          {(f !== "Todos" || repasse !== "Todos" || q) && (
+            <button className="m-btn" onClick={() => { filter("Todos"); setRepasse("Todos"); set(""); }}>
+              Limpar filtros
             </button>
-          ))}
+          )}
         </div>
       </div>
+      <small role="status">{num(lista.length)} {lista.length === 1 ? "linha encontrada" : "linhas encontradas"}</small>
       <div className="m-card m-order-list">
         {lista.length ? (
           <div className="m-table"><table className="m-card-table" role="table" aria-label="Pedidos">
@@ -342,7 +356,8 @@ export function Orders({
                   "Bruto",
                   "Após descontos",
                   "Contribuição",
-                  "Status",
+                  "Situação",
+                  "Repasse",
                   "Ações",
                 ].map((s) => (
                   <th scope="col" key={s}>{s}</th>
@@ -369,19 +384,16 @@ export function Orders({
                     <td role="cell" data-label="Bruto">{cash(v.bruto)}</td>
                     <td role="cell" data-label="Após descontos">{cash(v.liquido)}</td>
                     <td role="cell" data-label="Contribuição">{cash(v.contribuicao)}</td>
-                    <td role="cell" data-label="Status">
-                      <span
-                        className={
-                          "m-badge " +
-                          (v.status === "Liberado"
-                            ? "mint"
-                            : v.status === "A liberar"
-                              ? "gold"
-                              : v.cancelado ? "red" : "")
-                        }
-                      >
-                        {v.status}
+                    <td role="cell" data-label="Situação">
+                      <span className={"m-badge " + (v.entrega === "Entregue" ? "mint" :
+                        ["Cancelado","Não entregue"].includes(v.entrega) ? "red" :
+                        v.entrega === "A caminho" ? "blue" : v.entrega === "Sem rastreio" ? "" : "gold")}
+                        title={v.situacaoOriginal ?? undefined}>
+                        {v.entrega}
                       </span>
+                    </td>
+                    <td role="cell" data-label="Repasse">
+                      {["A liberar", "Liberado"].includes(v.status) ? v.status : "—"}
                     </td>
                     <td role="cell" className="m-order-actions" data-empty={!manual || v.cancelado || undefined}>
                       <div className="m-actions">
