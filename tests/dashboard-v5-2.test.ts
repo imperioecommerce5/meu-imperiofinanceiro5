@@ -52,3 +52,11 @@ test("V5.2: mudanças são de UI e mantêm os ícones 3D anteriores", () => {
   assert.match(view, /className="pot-grid"/);
   assert.match(css, /\.ledger-v52-amount\.transfer/);
 });
+
+test("Central de vendas aposentada sem retirar a reserva empresarial", () => {
+  assert.doesNotMatch(view, /market-center-link|openCentral|<MarketCenter/);
+  assert.match(home, /Consultar reserva e movimentações do Mercado Livre/);
+  const config = JSON.parse(fs.readFileSync(path.join(root, "vercel.json"), "utf8"));
+  assert.equal((config.crons ?? []).some((job: {path:string}) => /mercado-livre/.test(job.path)), false);
+  assert.equal(fs.readdirSync(path.join(root,"api")).some(name=>name.startsWith("mercado-livre")), false);
+});

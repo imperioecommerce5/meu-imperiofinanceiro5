@@ -13,11 +13,5 @@
         }
       ]
     }
-  ],
-  "crons": [
-    {
-      "path": "/api/mercado-livre-reconciliar",
-      "schedule": "27 8 * * *"
-    }
   ]
 }

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   browserSessionPersistence,
   setPersistence,
@@ -16,8 +16,18 @@ export default function App() {
   const demo =
     new URLSearchParams(window.location.search).get("demo") === "1" ||
     document.documentElement.dataset.demo === "true";
-  const fixture = demo ? document.documentElement.dataset.demoProfile ??
-    (window.location.hash === "#mercado" ? "voce" : null) : null;
+  const fixture = demo ? document.documentElement.dataset.demoProfile : null;
+  useEffect(() => {
+    // Links salvos da antiga Central abrem apenas o Financeiro.
+    function clearRetiredRoute() {
+      if (window.location.hash === "#mercado") {
+        window.history.replaceState(null, "", window.location.pathname + window.location.search);
+      }
+    }
+    clearRetiredRoute();
+    window.addEventListener("hashchange", clearRetiredRoute);
+    return () => window.removeEventListener("hashchange", clearRetiredRoute);
+  }, []);
   const [session, setSession] = useState<Actor | null>(
     fixture === "voce" || fixture === "esposa" ? fixture : null,
   );
