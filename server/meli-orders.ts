@@ -19,16 +19,28 @@ export function mergeOrder(order:any, shipment:any, seller:string, current?:Hist
   const envio=shipping[shipment?.status];
   const modality=shipment?.logistic_type==="fulfillment"?"Full":shipment?.logistic_type==="self_service"?"Flex":shipment?.logistic_type==="drop_off"||shipment?.logistic_type==="xd_drop_off"?"Agência":null;
   const base=opaqueId(id);
-  const previous=current?.linhas.find(v=>v.id===base);
-  // A linha importada pode representar uma parte de um pacote. Não a redivida
-  // automaticamente quando o relatório não identifica suas demais linhas.
-  if(previous&&rows.length>1){
-    const row={...previous,situacao:cancelado?situacao:envio??situacao,cancelado,liquido:cancelado||order.status==="partially_refunded"?null:previous.liquido};
+  const stored=new Map(current?.linhas.map(row=>[row.id,row]));
+  const previous=stored.get(base);
+  if(cancelado&&previous){
+    // O cancelamento vale para todo o pedido, mesmo se a notificação posterior
+    // vier com menos itens. Atualize todas as linhas já gravadas, sem recriá-las.
+    const linhas=[{...previous,situacao,cancelado,liquido:null}];
+    for(let i=1;i<200;i++){
+      const row=stored.get(opaqueId(id+":"+i));
+      if(row)linhas.push({...row,situacao,cancelado,liquido:null});
+    }
+    const dates=linhas.map(row=>row.data).sort();
+    return juntarHistorico(current,{origem:"Mercado Livre",de:dates[0],ate:dates[dates.length-1],linhas});
+  }
+  // Uma linha agregada importada não deve virar várias por inferência.
+  // Se a segunda linha já existe, o pedido foi gravado com os itens separados.
+  if(previous&&rows.length>1&&!stored.has(opaqueId(id+":1"))){
+    const row={...previous,situacao:order.status==="partially_refunded"?situacao:envio??situacao,cancelado,liquido:order.status==="partially_refunded"?null:previous.liquido};
     return juntarHistorico(current,{origem:"Mercado Livre",de:row.data,ate:row.data,linhas:[row]});
   }
   const linhas:LinhaML[]=rows.map((r:any,i:number)=>{
     const key=i===0?base:opaqueId(id+":"+i);
-    const old=current?.linhas.find(l=>l.id===key);
+    const old=stored.get(key);
     const qty=r.quantity, price=r.unit_price;
     if(!Number.isSafeInteger(qty)||qty<1||qty>10000||r.currency_id&&r.currency_id!=="BRL")throw Error("line_invalid");
     const rawGross=typeof price==="number"&&Number.isFinite(price)&&price>=0?Math.round(price*100)*qty:null;
