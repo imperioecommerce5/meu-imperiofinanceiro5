@@ -111,3 +111,16 @@
 @media(min-width:1000px) and (pointer:fine){.finance-app .home-v52{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start}.finance-app .home-v52 .imp-home-balances{grid-column:1;grid-row:1 / span 2}.finance-app .home-v52 .home-v52-patrimonies{grid-column:2;grid-row:1}.finance-app .home-v52>.planning-calendar{grid-column:2;grid-row:2}.finance-app .home-v52 .home-v52-payments{grid-column:1/-1}.finance-app .home-v52 .notice{grid-column:1/-1}.finance-app .home-v52 .imp-surplus,.finance-app .home-v52-profile-link{grid-column:auto}.finance-app .imp-ledger-filter-fields{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:800px),(max-width:1366px) and (pointer:coarse){.finance-app .content:has(.imp-home-heading),.finance-app .content:has(.imp-ledger-heading){padding:24px max(13px,env(safe-area-inset-right)) calc(125px + env(safe-area-inset-bottom)) max(13px,env(safe-area-inset-left))}.finance-app .imp-home-heading,.finance-app .imp-ledger-heading{margin-bottom:13px}.finance-app .home-v52{gap:13px}.finance-app .imp-ledger-header>div:first-child{flex:1 1 100%}.finance-app .imp-ledger-actions{width:100%;justify-content:space-between;border-top:1px solid var(--border);margin-top:2px;padding-top:3px}.finance-app .imp-ledger-header{gap:3px}.finance-app .ledger-v52-panel{padding:12px}.finance-app .imp-ledger-filter-fields{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.finance-app .imp-ledger-filter-fields .imp-filter-field:first-child{grid-column:1/-1}}
 @media(max-width:360px){.finance-app .imp-ledger-search-row .search input{font-size:13px}.finance-app .imp-filter-toggle{padding-inline:8px}.finance-app .imp-payable-copy small{font-size:9px}}
+
+/* Scoped improvement: filters stay visible when the panel is collapsed. */
+.finance-app .imp-active-filters{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.finance-app .imp-active-filters button{display:inline-flex;align-items:center;gap:5px;font-size:11px;min-height:32px;padding:5px 8px;max-width:100%;white-space:normal;text-align:left;overflow-wrap:anywhere}
+.finance-app .imp-active-filters button svg{flex:none}
+.finance-app .imp-ledger-totals{overflow-wrap:anywhere;line-height:1.45}
+.finance-app .imp-pagination{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;border-top:1px solid var(--border);padding-top:12px;margin-top:10px}
+.finance-app .imp-pagination span{font-size:12px;color:var(--muted)}
+.finance-app .imp-pagination button{min-height:40px;font-size:12px;padding:7px 10px}
+.finance-app textarea:focus-visible,.finance-app summary:focus-visible,.finance-app a:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+.finance-app .notice .text-button{margin-inline-start:6px}
+@media(max-width:400px){.finance-app .imp-active-filters button{min-height:38px}.finance-app .imp-pagination{justify-content:center}.finance-app .imp-pagination span{order:-1;flex:1 0 100%;text-align:center}}
+@media(prefers-reduced-motion:reduce){.finance-app *, .finance-app *::before,.finance-app *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}

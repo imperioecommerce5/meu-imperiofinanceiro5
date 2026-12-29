@@ -39,8 +39,12 @@ async function openApp(
     loader: "js",
   }).code;
   dom.window.eval(code);
-  await sleep();
-  await sleep();
+  // React's initial effect can be delayed when other test workers are busy.
+  // Wait for the actual demo entry point, rather than an arbitrary two ticks.
+  for(let attempt=0;attempt<100;attempt++){
+    await sleep();
+    if(profile ? dom.window.document.querySelector(".finance-app") : dom.window.document.querySelector(".profile-picker")) break;
+  }
   return dom;
 }
 function click(dom: JSDOM, text: string) {
@@ -651,4 +655,34 @@ test("IMP-Finance: filtros avançados ficam recolhidos e não escondem as movime
     assert.equal(doc.querySelectorAll(".ledger-v52-row-main").length,1);
     assert.match(doc.querySelector(".ledger-v52-row-main")!.textContent!,/Internet residencial/);
   } finally {dom.window.close();}
+});
+
+test("UX: duplo submit síncrono registra uma única movimentação", async()=>{
+ const dom=await openApp();
+ try {
+   click(dom,"Registrar aporte");await sleep();fill(dom,"Descrição","Teste envio único");fill(dom,"Valor (R$)","20,00");await sleep();
+   const form=dom.window.document.querySelector("form")!;
+   for(let i=0;i<2;i++) form.dispatchEvent(new dom.window.Event("submit",{bubbles:true,cancelable:true}));
+   await sleep();await sleep();
+   const data=JSON.parse(dom.window.localStorage.getItem("imperio_demo")!);
+   assert.equal(data.entries.filter((e:any)=>e.description==="Teste envio único").length,1);
+ } finally{dom.window.close();}
+});
+test("UX: falha simulada de gravação não altera saldo e preserva rascunho",async()=>{
+ const dom=await openApp();
+ try {
+   click(dom,"Registrar aporte");await sleep();fill(dom,"Descrição","Rascunho falha");fill(dom,"Valor (R$)","20,00");await sleep();
+   const proto=dom.window.Storage.prototype, original=proto.setItem;
+   Object.defineProperty(proto,"setItem",{configurable:true,value:function(key:string,value:string){if(key==="imperio_demo")throw new Error("Falha simulada");return original.call(this,key,value)}});
+   dom.window.document.querySelector("form")!.dispatchEvent(new dom.window.Event("submit",{bubbles:true,cancelable:true}));
+   await sleep();await sleep();
+   assert.equal(dom.window.localStorage.getItem("imperio_demo"),null);
+   assert.match(dom.window.document.querySelector(".modal-form")!.textContent!,/Não foi possível salvar nesta demonstração/);
+   assert.ok(Array.from(dom.window.document.querySelectorAll<HTMLInputElement>("input")).some(input=>input.value==="Rascunho falha"));
+   assert.match(dom.window.sessionStorage.getItem("imp-finance-draft:demo:voce")!,/Rascunho falha/);
+   Object.defineProperty(proto,"setItem",{configurable:true,value:original});
+   dom.window.document.querySelector("form")!.dispatchEvent(new dom.window.Event("submit",{bubbles:true,cancelable:true}));
+   await sleep();await sleep();
+   assert.equal(JSON.parse(dom.window.localStorage.getItem("imperio_demo")!).entries.filter((e:any)=>e.description==="Rascunho falha").length,1);
+ }finally{dom.window.close()}
 });
