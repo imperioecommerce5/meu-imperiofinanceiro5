@@ -1,6 +1,6 @@
 {
-  "name": "Meu Império Financeiro",
-  "short_name": "Meu Império",
+  "name": "IMP-Finance",
+  "short_name": "IMP-Finance",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

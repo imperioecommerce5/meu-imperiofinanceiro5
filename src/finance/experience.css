@@ -1,0 +1,35 @@
+/* IMP experience: shared attention, navigation and safe interaction patterns. */
+.finance-app button { transition: background-color .18s ease, color .18s ease, border-color .18s ease, transform .12s ease; }
+.finance-app button:not(:disabled):active { transform: translateY(1px); }
+.finance-app button:focus-visible,.finance-app input:focus-visible,.finance-app select:focus-visible { outline:2px solid var(--green); outline-offset:3px; }
+.imp-skeleton{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:min(420px,85vw);margin:18px auto}
+.imp-skeleton i{height:65px;border-radius:15px;background:linear-gradient(100deg,#8882 10%,#8884 45%,#8882 80%);background-size:200% 100%;animation:imp-shimmer 1.5s linear infinite}
+.imp-skeleton i:first-child{grid-column:1/-1;height:98px}
+@keyframes imp-shimmer{to{background-position:-200% 0}}
+.imp-global-search{display:grid;gap:14px;padding:12px 0}.imp-global-search .search{width:100%}
+.imp-search-results{display:grid;gap:5px;max-height:min(56vh,480px);overflow:auto}
+.imp-search-results button{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 12px;text-align:left;border:1px solid var(--border);border-radius:12px;color:var(--text);background:var(--surface)}
+.imp-search-results button span{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}.imp-search-results small{color:var(--muted)}
+.imp-selection-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 0 16px}
+.imp-selection-controls span{font-size:12px;color:var(--muted)}
+.imp-select-row{display:inline-flex;padding:8px 12px;align-items:center}.imp-select-row input{width:20px;height:20px;accent-color:var(--green)}
+.ledger-v52-item:has(.imp-select-row){display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center}.ledger-v52-item:has(.imp-select-row) .ledger-v52-details{grid-column:1/-1}
+.ledger-v52-panel .empty-state{display:grid;justify-items:center;gap:8px;text-align:center}
+@media(max-width:800px),(max-width:1366px) and (pointer:coarse){
+  .finance-app[data-appearance] .mobile-nav{position:fixed;left:50%;right:auto;bottom:max(12px,env(safe-area-inset-bottom));width:min(calc(100vw - 24px),490px);transform:translateX(-50%);border:1px solid var(--border);border-radius:40px;padding:5px 8px;box-shadow:0 12px 36px #0004;grid-template-columns:repeat(5,minmax(0,1fr));isolation:isolate}
+  .finance-app .mobile-nav button{min-height:55px;border-radius:30px;font-size:10px;gap:3px}
+  .finance-app .mobile-nav button.active{background:var(--soft);color:var(--green)}
+  .finance-app .mobile-nav .nav-new-movement{background:transparent}
+  .finance-app .nav-new-circle{width:38px;height:38px}
+  .finance-app .finance-v5-menu{bottom:calc(86px + env(safe-area-inset-bottom));max-width:calc(100vw - 24px)}
+  .finance-app .content{padding-bottom:calc(116px + env(safe-area-inset-bottom))}
+  .finance-app .top-actions{gap:4px}.finance-app .top-actions .icon-button{min-width:34px}
+  .finance-app .imp-selection-controls{gap:6px}
+}
+@media(max-width:360px){.finance-app .mobile-nav button{font-size:9px}.finance-app .mobile-nav .nav-new-circle{width:33px;height:33px}.finance-app .top-actions .icon-button{min-width:30px}}
+@media(prefers-reduced-motion:reduce){.finance-app button,.imp-skeleton i{transition:none;animation:none}}
+.imp-draft-banner{display:flex;gap:7px;align-items:center;flex-wrap:wrap;border:1px solid var(--border);background:var(--soft);border-radius:12px;padding:9px;font-size:12px}.imp-draft-banner span{flex:1 0 100%;color:var(--muted)}.imp-field-error{color:var(--appearance-danger,#c85a63)!important}.finance-app input[aria-invalid="true"]{border-color:var(--appearance-danger,#c85a63)!important}
+.imp-sync-mobile{display:none}
+@media(max-width:800px),(max-width:1366px) and (pointer:coarse){.finance-app .imp-sync-mobile{display:block;text-align:right;padding:4px 16px;color:var(--muted);font-size:10px}}
+@media(max-width:760px){.finance-app .topbar{padding-inline:max(10px,env(safe-area-inset-left));gap:7px}.finance-app .mobile-brand{font-size:clamp(11px,3.3vw,15px);letter-spacing:.6px;flex:none}.finance-app .top-actions .icon-button{width:36px;height:38px;padding:0;flex:none}.finance-app .top-actions .account-chip{padding:0;min-width:32px}.finance-app .top-actions .account-chip>span:last-child{display:none}.finance-app .top-actions .badge.warning{display:none}}
+@media(min-width:801px) and (pointer:fine){.finance-app .sidebar{overflow-y:auto}}

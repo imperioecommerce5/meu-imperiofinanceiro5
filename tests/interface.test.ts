@@ -585,3 +585,48 @@ test("interface: reserva empresarial não aparece na home e nos potes, mas hist�
     }
   } finally { dom.window.close(); }
 });
+
+test("IMP-Finance: pesquisa global sem acentos, atalhos, seleção e confirmação", async () => {
+  const dom=await openApp();
+  try {
+    const {document}=dom.window;
+    dom.window.dispatchEvent(new dom.window.KeyboardEvent("keydown",{key:"k",ctrlKey:true,bubbles:true,cancelable:true}));
+    await sleep();
+    const input=document.querySelector<HTMLInputElement>('[aria-label="Pesquisar em todo o financeiro"]')!;
+    assert.ok(input);
+    Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype,"value")!.set!.call(input,"INTERNET RESIDENCIAL");
+    input.dispatchEvent(new dom.window.Event("input",{bubbles:true}));
+    await new Promise(r=>setTimeout(r,250));
+    const result=Array.from(document.querySelectorAll<HTMLButtonElement>(".imp-search-results button")).find(x=>x.textContent?.includes("Internet residencial"));
+    assert.ok(result); result.click(); await sleep();
+    assert.match(document.querySelector(".ledger-v52-details")!.textContent!, /Pendente/);
+    const reset=Array.from(document.querySelectorAll<HTMLButtonElement>("button")).find(x=>x.textContent==="Limpar filtros")!;
+    reset.click();await sleep();click(dom,"Selecionar itens");await sleep();
+    const checkbox=document.querySelector<HTMLInputElement>('[aria-label="Selecionar Internet residencial"]')!;
+    checkbox.click();await sleep();
+    let prompts=0; dom.window.confirm=()=>{prompts++;return false};click(dom,"Excluir seleção");await sleep();
+    assert.equal(prompts,1);
+    assert.match(document.querySelector(".ledger-v52-panel")!.textContent!,/Internet residencial/);
+    dom.window.confirm=()=>true;click(dom,"Excluir seleção");await sleep();await sleep();
+    const saved=JSON.parse(dom.window.localStorage.getItem("imperio_demo")!);
+    assert.equal(saved.entries.find((e:any)=>e.id==="demo-bill").deleted,true);
+    assert.equal(saved.entries.find((e:any)=>e.id==="demo-income").deleted,false);
+  } finally {dom.window.close();}
+});
+test("IMP-Finance: rascunho recuperável não gera lançamento sem salvar", async ()=>{
+  const dom=await openApp();
+  try{
+    click(dom,"Registrar aporte");await sleep();
+    fill(dom,"Descrição","Rascunho de aporte");fill(dom,"Valor (R$)","30,00");await sleep();
+    click(dom,"Cancelar");await sleep();
+    assert.equal(dom.window.localStorage.getItem("imperio_demo"),null);
+    click(dom,"Registrar aporte");await sleep();
+    click(dom,"Recuperar");await sleep();
+    assert.equal(Array.from(dom.window.document.querySelectorAll<HTMLInputElement>("input")).some(i=>i.value==="Rascunho de aporte"),true);
+    assert.equal(dom.window.localStorage.getItem("imperio_demo"),null);
+    dom.window.document.querySelector("form")!.dispatchEvent(new dom.window.Event("submit",{bubbles:true,cancelable:true}));
+    await sleep();await sleep();
+    assert.equal(JSON.parse(dom.window.localStorage.getItem("imperio_demo")!).entries.filter((e:any)=>e.description==="Rascunho de aporte").length,1);
+    assert.equal(dom.window.sessionStorage.getItem("imp-finance-draft:demo:voce"),null);
+  }finally{dom.window.close();}
+});

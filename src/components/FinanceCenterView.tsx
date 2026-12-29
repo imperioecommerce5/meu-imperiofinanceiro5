@@ -87,6 +87,8 @@ import {
 import "../finance/finance.css";
 import "../finance/dashboard-v5-2.css";
 import "../finance/planning.css";
+import "../finance/experience.css";
+import { normalizeSearch, entryMatches, canArchive, csvForEntries } from "../finance/experience";
 type View =
   "home" | "ledger" | "pots" | "bills" | "goals" | "settings" | "profile" | "production";
 const navViews: Exclude<View, "profile">[] = [
@@ -190,7 +192,7 @@ function ModalShell({
     updateViewport();
     viewport?.addEventListener("resize", updateViewport);
     viewport?.addEventListener("scroll", updateViewport);
-    dialogRef.current?.querySelector<HTMLButtonElement>("button")?.focus();
+    (dialogRef.current?.querySelector<HTMLElement>("[data-initial-focus]") || dialogRef.current?.querySelector<HTMLButtonElement>("button"))?.focus();
     const fn = (e: KeyboardEvent) => {
       if (e.key === "Tab") {
         const items = Array.from(
@@ -321,6 +323,19 @@ export default function FinanceCenterView({
     setAppearance(id);
   }
   const [menuOpen, setMenuOpen] = useState(false);
+  const [globalOpen, setGlobalOpen] = useState(false);
+  const [globalQuery, setGlobalQuery] = useState("");
+  const movementDraftKey = `imp-finance-draft:${demo?"demo":"personal"}:${actor}`;
+  const [globalTerm, setGlobalTerm] = useState("");
+  const [ledgerTerm, setLedgerTerm] = useState("");
+  const [allMonths, setAllMonths] = useState(false);
+  const [entryStatus, setEntryStatus] = useState("all");
+  const [selectionMode, setSelectionMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  useEffect(() => { const t = window.setTimeout(() => setLedgerTerm(search), 180); return () => clearTimeout(t); }, [search]);
+  useEffect(() => { const t = window.setTimeout(() => setGlobalTerm(globalQuery), 180); return () => clearTimeout(t); }, [globalQuery]);
+  useEffect(() => { setSelectedIds([]); setSelectionMode(false); }, [view, month, allMonths, ledgerTerm, filter, potFilter, showDeleted, entryStatus]);
+
   const [patrimonyDetail, setPatrimonyDetail] = useState<string | null>(null);
   const [potDetail, setPotDetail] = useState<string | null>(null);
   const [expandedEntryId, setExpandedEntryId] = useState<string | null>(null);
@@ -346,11 +361,22 @@ export default function FinanceCenterView({
     document.body.style.backgroundColor = color;
     return () => { document.body.style.backgroundColor = previous; };
   }, [dark, activeAppearance.bg]);
+  const [billDialog, setBillDialog] = useState<"alerts" | Entry | null>(null);
   const [actorFilter, setActorFilter] = useState("all");
+  useEffect(() => { setSelectedIds([]); }, [actorFilter]);
+  useEffect(() => {
+    const keys = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k" && !modal && !billDialog && !potDetail && !patrimonyDetail) {
+        event.preventDefault(); setMenuOpen(false); setGlobalOpen(v => !v);
+      }
+    };
+    window.addEventListener("keydown", keys);
+    return () => window.removeEventListener("keydown", keys);
+  }, [modal, billDialog, potDetail, patrimonyDetail]);
   const [undo, setUndo] = useState<Entry | null>(null);
   const b = useMemo(() => (f ? balances(f, asOf) : null), [f, asOf]);
   const plan = useMemo(() => f && b ? familyPlanning(f, asOf, b) : null, [f, b, asOf]);
-  const [billDialog, setBillDialog] = useState<"alerts" | Entry | null>(null);
+
   const [notice, setNotice] = useState("");
   const seenNotice = useRef("");
   const firstAlert = plan?.alerts[0];
@@ -478,7 +504,8 @@ export default function FinanceCenterView({
         (actorFilter === "all" ||
           e.createdBy === actorFilter ||
           e.updatedBy === actorFilter) &&
-        e.date.slice(0, 7) === month &&
+        (allMonths || e.date.slice(0, 7) === month) &&
+        (entryStatus === "all" || e.status === entryStatus) &&
         (filter === "all" ||
           (filter === "pending"
             ? e.status === "pending"
@@ -487,14 +514,14 @@ export default function FinanceCenterView({
           e.pot === potFilter ||
           e.destination === potFilter ||
           e.allocations[potFilter] > 0) &&
-        e.description.toLocaleLowerCase().includes(search.toLocaleLowerCase()),
+        entryMatches(e, ledgerTerm, f.pots),
     )
     .sort(
       (a, b) =>
         b.date.localeCompare(a.date) ||
         b.recordedAt.localeCompare(a.recordedAt),
     );
-  }, [f, view, showDeleted, actorFilter, month, filter, potFilter, search]);
+  }, [f, view, showDeleted, actorFilter, month, filter, potFilter, ledgerTerm, allMonths, entryStatus]);
   const ledgerDays = useMemo(() => {
     const groups = new Map<string, Entry[]>();
     for (const e of filtered) {
@@ -503,14 +530,23 @@ export default function FinanceCenterView({
     }
     return [...groups];
   }, [filtered]);
+  const searchResults = useMemo(() => {
+    if (!f || !globalTerm.trim()) return [];
+    const q = normalizeSearch(globalTerm);
+    const sections = (Object.keys(labels) as View[]).filter(v => normalizeSearch(labels[v]).includes(q)).map(v => ({id: "section-"+v, title: labels[v], detail:"Seção", view:v, entry:undefined as Entry|undefined}));
+    const entries = f.entries.filter(e => !e.deleted && entryMatches(e, globalTerm, f.pots)).sort((a,b) => b.date.localeCompare(a.date)).slice(0,30).map(e => ({id:e.id,title:e.description,detail:displayDate(e.date),view:"ledger" as View,entry:e}));
+    const collections = [...f.pots.filter(p=>p.active).map(p=>({id:p.id,title:p.name,detail:"Pote",view:"pots" as View,entry:undefined})),...f.goals.map(g=>({id:g.id,title:g.name,detail:"Meta",view:"goals" as View,entry:undefined})),...f.recurrences.filter(r=>r.active).map(r=>({id:r.id,title:r.name,detail:"Conta recorrente",view:"bills" as View,entry:undefined}))].filter(r=>normalizeSearch(r.title).includes(q));
+    return [...sections,...entries,...collections].slice(0,40);
+  },[f,globalTerm]);
   if (!f || !b || !plan)
     return (
-      <main className="loading">
+      <main className="loading" aria-busy={!error} aria-live="polite">
         <Crown className="loading-crown" size={38} strokeWidth={1.3} />
         <span className="wordmark">
-          IMPÉRIO<span>FINANCEIRO</span>
+          IMP<span>-FINANCE</span>
         </span>
         <p>{error || "Carregando seu planejamento…"}</p>
+        {!error && <div className="imp-skeleton" aria-hidden="true"><i/><i/><i/><i/><i/></div>}
         {error && (
           <button onClick={() => window.location.reload()}>
             Tentar novamente
@@ -545,6 +581,7 @@ export default function FinanceCenterView({
       setLocalError("Reabra o mês antes de excluir este lançamento.");
       return;
     }
+    if (!window.confirm(`Excluir “${e.description}”? Você poderá restaurar no extrato.`)) return;
     if (
       await change(
         (s) => ({
@@ -641,6 +678,22 @@ export default function FinanceCenterView({
   }
   // O extrato apresenta o registro existente, sem criar uma segunda transação:
   // aportes entre potes têm sinal neutro porque não representam nova renda.
+  const selectedEntries = filtered.filter(e => selectedIds.includes(e.id));
+  function resetLedgerFilters() {
+    setSearch(""); setLedgerTerm(""); setFilter("all"); setPotFilter("all");
+    setActorFilter("all"); setEntryStatus("all"); setShowDeleted(false); setAllMonths(false);
+  }
+  async function archiveSelection() {
+    const rows = selectedEntries;
+    if (!rows.length || saving || rows.some(e => !canArchive(e, f.closedMonths))) return;
+    const ids = new Set(rows.map(e=>e.id));
+    if (!window.confirm(`Excluir ${rows.length} movimentações? Você poderá restaurá-las pelo extrato.`)) return;
+    if (await change(cur=>{
+      const current = cur.entries.filter(e=>ids.has(e.id));
+      if(current.length!==ids.size || current.some(e=>!canArchive(e,cur.closedMonths))) throw new Error("A seleção mudou. Revise os lançamentos.");
+      return {...cur,entries:cur.entries.map(e=>ids.has(e.id)?{...e,deleted:true,updatedAt:new Date().toISOString()}:e)};
+    }, "Movimentações arquivadas no extrato")) {setSelectedIds([]);setSelectionMode(false);}
+  }
   function ledgerRow(e: Entry) {
     const isMarketplace = e.source.startsWith("marketplace:") ||
       e.pot === MARKETPLACE_ID || e.destination === MARKETPLACE_ID;
@@ -662,6 +715,7 @@ export default function FinanceCenterView({
     const expanded = expandedEntryId === e.id;
     return (
       <article className={`ledger-v52-item${e.deleted ? " is-deleted" : ""}`} key={e.id}>
+        {selectionMode && view === "ledger" && <label className="imp-select-row"><input type="checkbox" aria-label={`Selecionar ${e.description}`} checked={selectedIds.includes(e.id)} onChange={ev=>setSelectedIds(ids=>ev.target.checked?[...new Set([...ids,e.id])]:ids.filter(id=>id!==e.id))}/></label>}
         <button
           type="button"
           className="ledger-v52-row-main"
@@ -735,7 +789,7 @@ export default function FinanceCenterView({
     <div className={`finance-app ${dark ? "dark" : ""}`} data-appearance={appearance}>
       <aside className="sidebar">
         <span className="wordmark">
-          IMPÉRIO<span>FINANCEIRO</span>
+          IMP<span>-FINANCE</span>
         </span>
         <p className="sidebar-caption">PLANEJAMENTO DA FAMÍLIA</p>
         <nav>
@@ -744,6 +798,7 @@ export default function FinanceCenterView({
             return (
               <button
                 key={v}
+                aria-current={view === v ? "page" : undefined}
                 className={view === v ? "active" : ""}
                 onClick={() => {
                   setView(v);
@@ -775,11 +830,12 @@ export default function FinanceCenterView({
       </aside>
       <div className="main-shell">
         <header className="topbar">
-          <div className="mobile-brand">{demo ? <span className="demo-brand">Demonstração</span> : "IMPÉRIO"}</div>
+          <div className="mobile-brand">{demo ? <span className="demo-brand">Demonstração</span> : "IMP-FINANCE"}</div>
           <span className="breadcrumb">
-            Meu Império <span>/</span> {labels[view]}
+            IMP-Finance <span>/</span> {labels[view]}
           </span>
           <div className="top-actions">
+            <button type="button" className="icon-button imp-search-trigger" onClick={()=>{setMenuOpen(false);setGlobalOpen(true)}} aria-label="Busca global" title="Buscar no IMP-Finance (Ctrl/⌘ K)"><Search size={18}/></button>
             <button className="icon-button planning-bell" aria-label={`Avisos de contas (${plan.alerts.length})`}
               onClick={() => { setNotice(""); setLocalError(""); setMenuOpen(false); setBillDialog("alerts"); }}>
               <Bell size={18}/>{!!plan.alerts.length && <i aria-hidden="true"/>}
@@ -815,13 +871,14 @@ export default function FinanceCenterView({
             </button>
           </div>
         </header>
+        <span role="status" className="imp-sync-mobile">{saving ? "Sincronizando…" : status === "Demonstração local" ? "Demonstração local" : status === "Salvo" ? "Sincronizado" : status}</span>
         <main className="content view-transition" key={view}>
           <div className={`page-heading${view === "home" ? " home-v52-heading" : view === "ledger" ? " ledger-v52-heading" : ""}`}>
             <div>
               <p className="eyebrow">
                 {view === "home"
                   ? (plan.overdue ? "CONTAS VENCIDAS" : plan.margin < 0 ? "ATENÇÃO AO SALDO" : plan.alerts.length ? "VENCIMENTOS PRÓXIMOS" : "SEU PLANEJAMENTO EM DIA")
-                  : "MEU IMPÉRIO FINANCEIRO"}
+                  : "IMP-FINANCE"}
               </p>
               <div className="finance-v53-page-title">
                 {(view === "bills" || view === "goals" || view === "profile") && (
@@ -1139,12 +1196,18 @@ export default function FinanceCenterView({
                   />{" "}
                   Excluídos
                 </label>
+                <select aria-label="Status da movimentação" value={entryStatus} onChange={e=>setEntryStatus(e.target.value)}><option value="all">Todos os status</option><option value="paid">Confirmadas</option><option value="pending">Pendentes</option></select>
+                <label className="checkbox"><input type="checkbox" checked={allMonths} onChange={e=>setAllMonths(e.target.checked)}/>Todos os meses</label>
+                <button className="secondary" type="button" onClick={resetLedgerFilters}>Limpar filtros</button>
               </div>
               <section className="panel ledger-v52-panel">
+                <div className="imp-selection-controls"><button className="secondary" type="button" onClick={()=>{setSelectionMode(m=>!m);setSelectedIds([])}}>{selectionMode?"Cancelar seleção":"Selecionar itens"}</button>
+                  {selectionMode && <><label className="checkbox"><input type="checkbox" checked={filtered.length>0 && selectedEntries.length===filtered.length} onChange={e=>setSelectedIds(e.target.checked?filtered.map(r=>r.id):[])}/> Marcar todos</label><span role="status">{selectedEntries.length} selecionados</span><button disabled={!selectedEntries.length} className="secondary" onClick={()=>exportFile("extrato-selecao.csv",csvForEntries(selectedEntries,potName),"text/csv;charset=utf-8")}>Exportar seleção</button><button disabled={saving||!selectedEntries.length||selectedEntries.some(e=>!canArchive(e,f.closedMonths))} className="secondary danger-action" onClick={archiveSelection}>Excluir seleção</button></>}
+                </div>
                 <header className="section-heading ledger-v52-panel-header">
                   <div>
                     <small>Movimentações registradas</small>
-                    <h2>{ledgerMonthTitle(month)}</h2>
+                    <h2>{allMonths ? "Todo o histórico" : ledgerMonthTitle(month)}</h2>
                     <p>{filtered.length} {filtered.length === 1 ? "movimentação" : "movimentações"} · {f.closedMonths.includes(month) ? "Mês fechado" : "Mês aberto"}</p>
                   </div>
                   <button
@@ -1193,7 +1256,7 @@ export default function FinanceCenterView({
                 )}
                 {!filtered.length && (
                   <div className="empty-state">
-                    Nenhuma movimentação para estes filtros.
+                    <List size={25}/><strong>Nenhuma movimentação para estes filtros.</strong><p>Escolha outro período ou limpe os filtros.</p><button className="secondary" onClick={resetLedgerFilters}>Limpar filtros</button>
                   </div>
                 )}
               </section>
@@ -1503,12 +1566,7 @@ export default function FinanceCenterView({
                     <button
                       className="icon-button"
                       aria-label="Remover bem"
-                      onClick={() =>
-                        change((s) => ({
-                          ...s,
-                          assets: s.assets.filter((x) => x.id !== a.id),
-                        }))
-                      }
+                      onClick={() => { if(window.confirm(`Remover “${a.name}” do patrimônio externo?`)) change((s) => ({ ...s, assets: s.assets.filter((x) => x.id !== a.id) })); }}
                     >
                       <Trash2 size={16} />
                     </button>
@@ -1668,12 +1726,7 @@ export default function FinanceCenterView({
                     <button
                       className="icon-button"
                       aria-label="Excluir regra"
-                      onClick={() =>
-                        change((s) => ({
-                          ...s,
-                          rules: s.rules.filter((x) => x.id !== r.id),
-                        }))
-                      }
+                      onClick={() => { if(window.confirm(`Excluir a regra “${r.text}”?`)) change((s) => ({ ...s, rules: s.rules.filter((x) => x.id !== r.id) })); }}
                     >
                       <Trash2 size={16} />
                     </button>
@@ -1829,15 +1882,15 @@ export default function FinanceCenterView({
           )}
         </main>
         <nav className="mobile-nav" aria-label="Navegação principal">
-          {(["home", "pots"] as View[]).map((v) => {
+          {(["home", "ledger"] as View[]).map((v) => {
             const Icon = icons[v];
             return <button key={v} className={view === v ? "active" : ""} onClick={() => { setView(v); setMenuOpen(false); }} aria-current={view === v ? "page" : undefined}><Icon size={19}/><span>{v === "home" ? "Início" : labels[v]}</span></button>;
           })}
           <button type="button" className="nav-new-movement" aria-label="Nova movimentação" disabled={saving || !f.configured} onClick={() => open({type:"entry",kind:"expense"})}><span className="nav-new-circle"><Plus size={23}/></span><span>Adicionar</span></button>
-          <button className={view === "ledger" ? "active" : ""} onClick={() => {setView("ledger");setMenuOpen(false);}} aria-current={view === "ledger" ? "page" : undefined}><List size={19}/><span>Extrato</span></button>
-          <button className={menuOpen || (["bills","goals","settings","profile","production"] as View[]).includes(view) ? "active" : ""} onClick={() => setMenuOpen(v => !v)} aria-expanded={menuOpen} aria-controls="finance-more-menu" aria-label="Abrir menu"><MenuIcon size={19}/><span>Menu</span></button>
+          <button className={view === "bills" ? "active" : ""} onClick={() => {setView("bills");setMenuOpen(false);}} aria-current={view === "bills" ? "page" : undefined}><CalendarDays size={19}/><span>Contas</span></button>
+          <button className={menuOpen || (["pots","goals","settings","profile","production"] as View[]).includes(view) ? "active" : ""} onClick={() => setMenuOpen(v => !v)} aria-expanded={menuOpen} aria-controls="finance-more-menu" aria-label="Abrir menu"><MenuIcon size={19}/><span>Mais</span></button>
         </nav>
-        {menuOpen && <div id="finance-more-menu" className="finance-v5-menu" role="menu" aria-label="Outras seções">{(["profile","production","bills","goals","settings"] as View[]).map(v=>{const Icon=icons[v];return <button role="menuitem" key={v} onClick={()=>{setView(v);setMenuOpen(false);}}><Icon size={19}/>{v === "settings" ? "Ajustes" : v === "profile" ? "Meu Perfil" : labels[v]}</button>})}</div>}
+        {menuOpen && <div id="finance-more-menu" className="finance-v5-menu" role="menu" aria-label="Outras seções">{(["pots","profile","production","goals","settings"] as View[]).map(v=>{const Icon=icons[v];return <button role="menuitem" key={v} onClick={()=>{setView(v);setMenuOpen(false);}}><Icon size={19}/>{v === "settings" ? "Ajustes" : v === "profile" ? "Meu Perfil" : labels[v]}</button>})}</div>}
       </div>
       {view === "home" && !!notice && notice === alertKey && firstAlert && !modal && !billDialog && !potDetail && !patrimonyDetail && !toast && (
         <aside className="planning-popup" aria-label="Lembrete de vencimento">
@@ -1846,6 +1899,11 @@ export default function FinanceCenterView({
           <button type="button" className="icon-button" aria-label="Dispensar lembrete" onClick={() => setNotice("")}><X size={16}/></button>
         </aside>
       )}
+      {globalOpen && <ModalShell title="Buscar no IMP-Finance" onClose={()=>setGlobalOpen(false)}>
+        <div className="imp-global-search">
+          <label className="search"><Search size={18}/><input data-initial-focus autoFocus aria-label="Pesquisar em todo o financeiro" placeholder="Movimentação, pote, meta ou seção…" value={globalQuery} onChange={e=>setGlobalQuery(e.target.value)}/></label>
+          {globalTerm.trim() ? searchResults.length ? <div className="imp-search-results">{searchResults.map(r=><button key={r.id} type="button" onClick={()=>{resetLedgerFilters();if(r.entry){setAllMonths(false);setMonth(r.entry.date.slice(0,7));setSearch(r.entry.description);setLedgerTerm(r.entry.description);setExpandedEntryId(r.entry.id);}setView(r.view);setGlobalOpen(false);setGlobalQuery("");setGlobalTerm("");}}><span><strong>{r.title}</strong><small>{r.detail}</small></span><ChevronRight size={16}/></button>)}</div>:<div className="empty-state">Nenhum resultado. Tente outro termo.</div>:<p className="muted">Pesquise em todo o histórico, mesmo em meses anteriores. Ctrl/⌘ + K no computador.</p>}
+        </div></ModalShell>}
       {billDialog === "alerts" && (
         <ModalShell title="Avisos de contas" onClose={() => setBillDialog(null)}>
           <div className="planning-dialog planning-list">
@@ -2054,6 +2112,7 @@ export default function FinanceCenterView({
         modal && (
           <FinanceModal
             modal={modal}
+            draftKey={movementDraftKey}
             onChangeEntryKind={(kind, incomeMode) => setModal({type:"entry",kind, ...(incomeMode ? {incomeMode} : {}), ...(kind === "transfer" ? {presetPot:"free"} : {})})}
             f={f}
             saving={saving}
@@ -2061,7 +2120,12 @@ export default function FinanceCenterView({
             close={() => setModal(null)}
             commit={async (fn, keepOpen = false) => {
               const ok = await change(fn);
-              if (ok && !keepOpen) setModal(null);
+              if (ok && !keepOpen) {
+                if (modal.type === "entry" && !modal.existing?.id) {
+                  try { sessionStorage.removeItem(movementDraftKey); } catch {}
+                }
+                setModal(null);
+              }
               return ok;
             }}
           />
@@ -2572,6 +2636,7 @@ function MarketplaceDialog({
 
 function FinanceModal({
   modal,
+  draftKey,
   onChangeEntryKind,
   f,
   saving,
@@ -2580,6 +2645,7 @@ function FinanceModal({
   commit,
 }: {
   modal: Exclude<Modal, null | { type: "reset" } | { type: "marketplace" }>;
+  draftKey: string;
   onChangeEntryKind: (kind: Entry["kind"], incomeMode?: "direct" | "distributed") => void;
   f: Finance;
   saving: boolean;
@@ -2657,6 +2723,21 @@ function FinanceModal({
   const [ruleText, setRuleText] = useState(""),
     [formError, setFormError] = useState(""),
     [suggestion, setSuggestion] = useState("");
+  const draftEligible = modal.type === "entry" && !old && modal.kind !== "transfer";
+  const [draftOffer, setDraftOffer] = useState<null | {description:string;value:string;date:string;movementMode:"direct"|"expense"|"distributed";pot:string;directDest:string}>(() => {
+    if(!draftEligible) return null;
+    try {
+      const raw = JSON.parse(sessionStorage.getItem(draftKey) || "null");
+      if(raw && ["direct","expense","distributed"].includes(raw.movementMode) && [raw.description,raw.value,raw.date,raw.pot,raw.directDest].every(v=>typeof v==="string")) return raw;
+    } catch {}
+    return null;
+  });
+  const hasDraftChanges = useRef(false);
+  useEffect(() => {
+    if(!draftEligible || !hasDraftChanges.current || (!description.trim() && !value.trim())) return;
+    try { sessionStorage.setItem(draftKey,JSON.stringify({description,value,date,movementMode,pot,directDest})); } catch {}
+  },[draftKey,draftEligible,description,value,date,movementMode,pot,directDest]);
+  const [valueIssue,setValueIssue] = useState("");
   const [setupPots, setSetupPots] = useState<Pot[]>(
     structuredClone(f.pots).map((p) => ({
       ...p,
@@ -2775,8 +2856,11 @@ function FinanceModal({
       setFormError((e as Error).message);
     }
   }
+  const formSubmitting = useRef(false);
   async function submit(ev: FormEvent) {
     ev.preventDefault();
+    if (saving || formSubmitting.current) return;
+    formSubmitting.current = true;
     setFormError("");
     try {
       if (modal.type === "setup") {
@@ -3035,7 +3119,7 @@ function FinanceModal({
       }
     } catch (e) {
       setFormError((e as Error).message);
-    }
+    } finally { formSubmitting.current = false; }
   }
   const destinationOptions = (
     <>
@@ -3120,7 +3204,8 @@ function FinanceModal({
           ))}
         </div>
       )}
-      <form onSubmit={submit} className="modal-form">
+      <form onSubmit={submit} className="modal-form" onChange={()=>{if(draftEligible){hasDraftChanges.current=true;setDraftOffer(null)}}}>
+        {draftEligible && draftOffer && <div className="imp-draft-banner"><span>Há um rascunho não lançado nesta sessão.</span><button type="button" className="secondary" onClick={()=>{const d=draftOffer;hasDraftChanges.current=true;setDescription(d.description);setValue(d.value);setDate(d.date);setPot(f.pots.some(p=>p.id===d.pot&&p.active)?d.pot:defaultExpensePot);setDirectDest(f.pots.some(p=>p.id===d.directDest&&p.active)?d.directDest:"free");setMovementMode(d.movementMode);onChangeEntryKind(d.movementMode==="expense"?"expense":"income",d.movementMode==="expense"?undefined:d.movementMode);setDraftOffer(null)}}>Recuperar</button><button type="button" className="text-button" onClick={()=>{try{sessionStorage.removeItem(draftKey)}catch{};setDraftOffer(null)}}>Descartar</button></div>}
         {formError && (
           <div className="notice danger" role="alert">
             {formError}
@@ -3519,10 +3604,13 @@ function FinanceModal({
                 autoComplete="off"
                 required
                 value={value}
-                onChange={(e) => setValue(e.target.value)}
+                onChange={(e) => {setValue(e.target.value);setValueIssue("")}}
+                onBlur={()=>{if(value.trim()){try{parseMoney(value);setValueIssue("")}catch(e){setValueIssue((e as Error).message)}}}}
+                aria-invalid={!!valueIssue} aria-describedby={valueIssue?"imp-value-error":undefined}
                 placeholder="0,00"
               />
             </Field>
+            {valueIssue && <small id="imp-value-error" role="alert" className="imp-field-error">{valueIssue}</small>}
             <small>{movementMode === "direct"
               ? "Dinheiro novo: você escolhe um destino. Não será dividido automaticamente."
               : movementMode === "distributed"

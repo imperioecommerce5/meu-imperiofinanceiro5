@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import {
   browserSessionPersistence,
   setPersistence,
@@ -33,8 +33,11 @@ export default function App() {
   );
   const [loadingProfile, setLoadingProfile] = useState<Actor | null>(null);
   const [error, setError] = useState("");
+  const loginLock = useRef(false);
 
   async function loginAs(profile: Actor) {
+    if(loginLock.current) return;
+    loginLock.current = true;
     setError("");
     setLoadingProfile(profile);
     try {
@@ -65,6 +68,7 @@ export default function App() {
     } catch (e) {
       setError((e as Error).message);
     } finally {
+      loginLock.current = false;
       setLoadingProfile(null);
     }
   }
@@ -82,7 +86,7 @@ export default function App() {
     <div className="login-page">
       <div className="login-story">
         <span className="wordmark">
-          IMPÉRIO<span>FINANCEIRO</span>
+          IMP<span>-FINANCE</span>
         </span>
         <div>
           <p className="eyebrow">PLANEJAMENTO DA FAMÍLIA</p>
