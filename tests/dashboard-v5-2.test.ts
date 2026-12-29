@@ -13,7 +13,8 @@ test("V5.2: home compacto mantém saldo e contas a pagar e patrimônios lado a l
   assert.match(home, /home-v52-balances/);
   assert.match(home, /Contas a pagar/);
   assert.match(home, /pending\.reduce/);
-  assert.match(home, /cents={b\.account}/);
+  assert.match(home, /cents={b\.free}/);
+  assert.doesNotMatch(home, /cents={b\.account}/);
   assert.match(home, /home-v52-patrimony-grid/);
   assert.match(home, /nosso_patrimonio.*patrimonio_manuela/);
   assert.match(css, /\.home-v52-patrimony-grid\s*\{[^}]*grid-template-columns:\s*repeat\(2/);

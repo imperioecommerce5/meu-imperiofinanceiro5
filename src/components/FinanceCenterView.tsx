@@ -1014,8 +1014,8 @@ export default function FinanceCenterView({
                   <div className="home-v52-balance-title">
                     <span>Saldo em conta</span><Wallet size={20} aria-hidden="true" />
                   </div>
-                  <AnimatedMoney cents={b.account} hidden={hidden} tag="strong" />
-                  <small>Dinheiro registrado em conta</small>
+                  <AnimatedMoney cents={b.free} hidden={hidden} tag="strong" />
+                  <small>Disponível para gastar, sem reservas</small>
                   <div className="imp-month-flow" aria-label="Movimentações confirmadas do mês">
                     <div><span><ArrowDownLeft size={14}/> Entradas do mês</span><strong>{cash(homeIncome)}</strong></div>
                     <div><span><ArrowUpRight size={14}/> Saídas do mês</span><strong>{cash(homeExpense)}</strong></div>

@@ -78,7 +78,7 @@ test("interface: navegação, aporte, exclusão e restauração com saldos atual
       dom.window.document.body.textContent || "",
       /Saldo em conta|SALDO EM CONTA/,
     );
-    assert.match(dom.window.document.body.textContent || "", /9\.672,50/);
+    assert.match(dom.window.document.querySelector(".home-v52-balance.available")!.textContent!, /7\.672,50/);
     click(dom, "Registrar aporte");
     await sleep();
     fill(dom, "Descrição", "Aporte de teste");
@@ -96,7 +96,7 @@ test("interface: navegação, aporte, exclusão e restauração com saldos atual
       saved.entries.find((e: any) => e.description === "Aporte de teste").cents,
       100000,
     );
-    assert.match(dom.window.document.body.textContent || "", /10\.672,50/);
+    assert.match(dom.window.document.querySelector(".home-v52-balance.available")!.textContent!, /8\.472,50/);
     click(dom, "Extrato");
     await sleep();
     await expandMovement(dom, "Aporte de teste");
@@ -104,10 +104,10 @@ test("interface: navegação, aporte, exclusão e restauração com saldos atual
     await sleep();
     click(dom, "Visão geral");
     await sleep();
-    assert.match(dom.window.document.querySelector(".home-v52-balances")!.textContent!, /9\.672,50/);
+    assert.match(dom.window.document.querySelector(".home-v52-balances")!.textContent!, /7\.672,50/);
     click(dom, "Desfazer");
     await sleep();
-    assert.match(dom.window.document.querySelector(".home-v52-balances")!.textContent!, /10\.672,50/);
+    assert.match(dom.window.document.querySelector(".home-v52-balances")!.textContent!, /8\.472,50/);
     click(dom, "Extrato");
     await sleep();
     assert.ok(
