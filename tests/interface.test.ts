@@ -544,3 +544,44 @@ test("agenda do Dashboard permite escolher entre duas contas do dia e confirmar 
     dom.window.close();
   }
 });
+
+test("interface: reserva empresarial não aparece na home e nos potes, mas histórico e saldo seguem intactos", async () => {
+  const { empty, entry, today, MARKETPLACE_ID } = await import("../src/finance/model");
+  const f = empty();
+  f.configured = true;
+  f.marketplace.percent = 20;
+  f.marketplace.active = true;
+  f.entries = [entry({ id: "old-business", date: today(), kind: "income", incomeMode: "direct",
+    source: "marketplace:income", destination: MARKETPLACE_ID,
+    description: "Reserva empresarial antiga", cents: 20000, allocations:{[MARKETPLACE_ID]:20000} }, f.pots)];
+  const dom = await openApp("voce", f);
+  try {
+    assert.equal(dom.window.document.querySelector(".home-v52-business"), null);
+    click(dom, "Potes");
+    await sleep();
+    assert.equal(dom.window.document.querySelector(".marketplace-allocation-card"), null);
+    click(dom, "Extrato");
+    await sleep();
+    assert.match(dom.window.document.querySelector('[aria-label="Pote do extrato"]')!.textContent!, /Reserva empresarial \(histórico\)/);
+    click(dom, "Visão geral");
+    await sleep();
+    click(dom, "Registrar aporte");
+    await sleep();
+    fill(dom, "Descrição", "Aporte depois da separação");
+    fill(dom, "Valor (R$)", "100,00");
+    await sleep();
+    dom.window.document.querySelector("form")!.dispatchEvent(new dom.window.Event("submit", { bubbles: true, cancelable: true }));
+    await sleep(); await sleep();
+    const after = JSON.parse(dom.window.localStorage.getItem("imperio_demo")!);
+    const added = after.entries.find((e: any) => e.description === "Aporte depois da separação");
+    assert.ok(added);
+    assert.equal(added.allocations.mercado_livre || 0, 0);
+    assert.equal(added.policy.some((p: any) => p.id === "mercado_livre"), false);
+    for (const e of f.entries) {
+      const stored = after.entries.find((r: any) => r.id === e.id);
+      assert.equal(stored.cents, e.cents);
+      assert.deepEqual(stored.allocations, e.allocations);
+      assert.equal(stored.deleted, e.deleted);
+    }
+  } finally { dom.window.close(); }
+});

@@ -154,11 +154,6 @@ const ledgerDayTitle = (date: string, reference = today()) => {
 const ledgerMonthTitle = (month: string) =>
   new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" })
     .format(new Date(`${month}-01T12:00:00Z`));
-const parseOptionalMoney = (value: string) => {
-  const raw = value.trim();
-  if (!raw || /^0+(?:[,.]0{1,2})?$/.test(raw)) return 0;
-  return parseMoney(raw);
-};
 function Field({ label, children }: { label: string; children: any }) {
   return (
     <label className="field">
@@ -957,30 +952,6 @@ export default function FinanceCenterView({
                   ))}
                 </div>
               </section>
-              <section className="home-v52-business" aria-label="Reserva Mercado Livre">
-                <div className="home-v52-section-heading">
-                  <h2>Reserva Mercado Livre</h2>
-                  <span className="home-v52-business-caption">Separada do dinheiro pessoal</span>
-                </div>
-                <button
-                  type="button" className="home-v52-marketplace-row"
-                  onClick={() => open({ type: "marketplace" })}
-                  aria-label="Consultar reserva e movimentações do Mercado Livre"
-                >
-                  <span className="home-v52-marketplace-icon"><PotSymbol symbol="market" /></span>
-                  <span className="home-v52-marketplace-copy">
-                    <strong>Mercado Livre</strong>
-                    <small>{f.marketplace.active
-                      ? `${f.marketplace.percent}% da sobra após patrimônios`
-                      : "Separação automática pausada"}</small>
-                  </span>
-                  <span className="home-v52-marketplace-value">
-                    <AnimatedMoney cents={b.marketplace} hidden={hidden} tag="strong" />
-                    <small>Reserva empresarial</small>
-                  </span>
-                  <ChevronRight size={16} aria-hidden="true" />
-                </button>
-              </section>
               {plan.margin < 0 && pending.length > 0 && (
                 <div className="notice danger">
                   Atenção: o saldo fora das reservas pode não cobrir todas as contas.
@@ -1143,7 +1114,7 @@ export default function FinanceCenterView({
                 >
                   <option value="all">Todos os potes</option>
                   <option value="free">Sem distribuição</option>
-                  <option value={MARKETPLACE_ID}>Mercado Livre</option>
+                  <option value={MARKETPLACE_ID}>Reserva empresarial (histórico)</option>
                   {f.pots.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.name}
@@ -1255,7 +1226,7 @@ export default function FinanceCenterView({
                         potAllocationBase(p) === "gross",
                     )
                     .reduce((s, p) => s + p.value, 0)}
-                  % patrimônios · {f.marketplace.percent}% Mercado Livre ·{" "}
+                  % patrimônios ·{" "}
                   {pots
                     .filter(
                       (p) =>
@@ -1266,33 +1237,6 @@ export default function FinanceCenterView({
                   % demais potes
                 </span>
               </div>
-              <button
-                type="button"
-                className="marketplace-allocation-card"
-                onClick={() => open({ type: "marketplace" })}
-              >
-                <span className="marketplace-icon">
-                  <PotSymbol symbol="market" />
-                </span>
-                <span>
-                  <small>FORA DOS POTES · RESERVA EMPRESARIAL</small>
-                  <strong>Mercado Livre</strong>
-                  <p>
-                    {f.marketplace.active
-                      ? `${f.marketplace.percent}% do saldo após patrimônios é separado automaticamente.`
-                      : "Separação automática pausada."}
-                  </p>
-                </span>
-                <span className="marketplace-allocation-value">
-                  <AnimatedMoney
-                    cents={b.marketplace}
-                    hidden={hidden}
-                    tag="strong"
-                  />
-                  <small>Gerenciar</small>
-                </span>
-                <ChevronRight size={18} />
-              </button>
               <section className="pot-grid">
                 {pots.map((p) => (
                   <PotCard
@@ -1741,6 +1685,15 @@ export default function FinanceCenterView({
                   </p>
                 )}
               </section>
+              {b.marketplace !== 0 && (
+                <section className="panel">
+                  <h2>Reserva empresarial anterior</h2>
+                  <p className="muted">Preservada para conferência. Não participa de novos aportes pessoais.</p>
+                  <button className="secondary" onClick={() => open({ type: "marketplace" })}>
+                    Consultar saldo e histórico · {cash(b.marketplace)}
+                  </button>
+                </section>
+              )}
               <section className="panel">
                 <h2>Backup e recuperação</h2>
                 <p className="muted">
@@ -1861,8 +1814,7 @@ export default function FinanceCenterView({
                 <p className="muted">
                   Aporte aumenta o saldo em conta. Gasto pago diminui o saldo.
                   Reserva e transferência entre potes não retiram dinheiro da
-                  conta. A reserva Mercado Livre também fica fora do valor livre
-                  para gastar. Contas pendentes são informativas e não bloqueiam
+                  conta. Reservas empresariais antigas continuam protegidas. Contas pendentes são informativas e não bloqueiam
                   o saldo. Aportes futuros aparecem no extrato, mas só
                   entram nos saldos na data informada.
                 </p>
@@ -2720,29 +2672,19 @@ function FinanceModal({
   const [setupBillValue, setSetupBillValue] = useState("");
   const [setupBillMonths, setSetupBillMonths] = useState(0);
   const [setupBillStart, setSetupBillStart] = useState(today());
-  const [setupMarketplacePct, setSetupMarketplacePct] = useState(
-    f.marketplace.percent,
-  );
-  const [setupMarketplaceActive, setSetupMarketplaceActive] = useState(
-    f.marketplace.active,
-  );
-  const [setupMarketplaceInitial, setSetupMarketplaceInitial] = useState("");
   useEffect(() => {
     if (modal.type !== "setup" || setupStep !== 3) return;
     const timer = window.setTimeout(close, 2200);
     return () => window.clearTimeout(timer);
   }, [modal.type, setupStep, close]);
   const existingPolicy =
-    old?.id && old.policy.length ? old.policy : contributionPolicy(f);
+    old?.id && old.policy.length ? old.policy : contributionPolicy(f, false);
   const setupMarketplaceConfig = {
     ...f.marketplace,
-    percent: setupMarketplacePct,
-    active: setupMarketplaceActive,
+    percent: 0,
+    active: false,
   };
-  // No primeiro planejamento o Mercado Livre NÃO participa como porcentagem.
-  // O valor inicial é informado manualmente depois de patrimônios + contas.
   const setupTargets = setupPots;
-  let setupMarketplaceAvailable = 0;
   let preview: Record<string, number> = {};
   try {
     if (modal.type === "entry" && modal.kind === "income" && movementMode === "distributed") {
@@ -2754,33 +2696,7 @@ function FinanceModal({
     }
     if (modal.type === "setup" && value.trim()) {
       const amount = parseMoney(value);
-      const commitments = 0;
-      const withoutMarketplace = allocateContribution(amount, setupPots, 0);
-      const grossAllocated = setupPots
-        .filter((p) => p.active && potAllocationBase(p) === "gross")
-        .reduce((sum, p) => sum + (withoutMarketplace[p.id] || 0), 0);
-      setupMarketplaceAvailable = Math.max(
-        0,
-        amount -
-          grossAllocated -
-          Math.min(commitments, amount - grossAllocated),
-      );
-      const firstMarketplaceCents = parseOptionalMoney(setupMarketplaceInitial);
-      const firstPolicy: Pot[] = [
-        ...setupPots,
-        ...(firstMarketplaceCents > 0
-          ? [
-              {
-                ...marketplacePolicyPot(setupMarketplaceConfig),
-                mode: "fixed" as const,
-                value: firstMarketplaceCents / 100,
-                active: true,
-                allocationBase: "remainder" as const,
-              },
-            ]
-          : []),
-      ];
-      preview = allocateContribution(amount, firstPolicy, commitments);
+      preview = allocateContribution(amount, setupPots, 0);
     }
   } catch {}
   const title =
@@ -2877,21 +2793,6 @@ function FinanceModal({
           validatePots(setupPots);
           validateMarketplace(setupMarketplaceConfig, setupPots);
           const amount = parseMoney(value);
-          const baseAllocation = allocateContribution(amount, setupPots, 0);
-          const grossAllocated = setupPots
-            .filter((p) => p.active && potAllocationBase(p) === "gross")
-            .reduce((sum, p) => sum + (baseAllocation[p.id] || 0), 0);
-          const firstMarketplaceCents = parseOptionalMoney(
-            setupMarketplaceInitial,
-          );
-          const marketplaceLimit = Math.max(
-            0,
-            amount - grossAllocated,
-          );
-          if (firstMarketplaceCents > marketplaceLimit)
-            throw new Error(
-              `Depois dos patrimônios, há ${cash(marketplaceLimit)} disponível para o Mercado Livre.`,
-            );
           let next: Finance = {
             ...f,
             configured: false,
@@ -2901,20 +2802,7 @@ function FinanceModal({
           };
           next = generateRecurring(next);
           const commitments = 0;
-          const firstPolicy: Pot[] = [
-            ...structuredClone(setupPots),
-            ...(firstMarketplaceCents > 0
-              ? [
-                  {
-                    ...marketplacePolicyPot(setupMarketplaceConfig),
-                    mode: "fixed" as const,
-                    value: firstMarketplaceCents / 100,
-                    active: true,
-                    allocationBase: "remainder" as const,
-                  },
-                ]
-              : []),
-          ];
+          const firstPolicy: Pot[] = structuredClone(setupPots);
           const first = entry(
             {
               id: uid(),
@@ -3359,8 +3247,7 @@ function FinanceModal({
                   <div>
                     <h3>Agora informe o aporte inicial</h3>
                     <p>
-                      É o valor bruto disponível hoje. O app separa patrimônios; as contas não bloqueiam o saldo. Depois você define manualmente quanto vai para o
-                      Mercado Livre.
+                      É o valor bruto disponível hoje. O app separa patrimônios; as contas não bloqueiam o saldo.
                     </p>
                   </div>
                 </div>
@@ -3391,8 +3278,7 @@ function FinanceModal({
                     <b>calculados sobre o bruto</b>
                   </span>
                   <p>
-                    Na próxima etapa você escolhe o valor inicial do Mercado
-                    Livre. Só depois os potes dividem o saldo restante.
+                    Na próxima etapa você distribui o saldo restante entre seus potes.
                   </p>
                 </div>
               </section>
@@ -3420,67 +3306,10 @@ function FinanceModal({
                   </div>
                   <div>
                     <small>
-                      Outros potes · depois dos patrimônios e do Mercado Livre
+                      Outros potes · depois dos patrimônios
                     </small>
                     <strong>{setupRemainderPct}%</strong>
                   </div>
-                </div>
-
-                <div className="setup-marketplace-first">
-                  <div className="setup-marketplace-head">
-                    <span className="marketplace-icon">
-                      <PotSymbol symbol="market" />
-                    </span>
-                    <span>
-                      <small>PRIMEIRO APORTE · VALOR MANUAL</small>
-                      <strong>Mercado Livre</strong>
-                      <p>
-                        Primeiro são separados patrimônios e contas. Você
-                        escolhe quanto da sobra vai para a operação.
-                      </p>
-                    </span>
-                    <span className="setup-marketplace-limit">
-                      <small>Disponível antes dos potes</small>
-                      <strong>{cash(setupMarketplaceAvailable)}</strong>
-                    </span>
-                  </div>
-                  <div className="setup-marketplace-fields">
-                    <Field label="Valor inicial para Mercado Livre (R$)">
-                      <input
-                        inputMode="decimal"
-                        value={setupMarketplaceInitial}
-                        onChange={(e) =>
-                          setSetupMarketplaceInitial(e.target.value)
-                        }
-                        placeholder="0,00"
-                      />
-                    </Field>
-                    <div className="setup-marketplace-future">
-                      <PercentageControl
-                        label="Percentual para os próximos aportes"
-                        value={setupMarketplacePct}
-                        maxAllowed={100}
-                        step={1}
-                        color={f.marketplace.color}
-                        onChange={setSetupMarketplacePct}
-                      />
-                      <label className="checkbox">
-                        <input
-                          type="checkbox"
-                          checked={setupMarketplaceActive}
-                          onChange={(e) =>
-                            setSetupMarketplaceActive(e.target.checked)
-                          }
-                        />{" "}
-                        Aplicar automaticamente nos próximos aportes
-                      </label>
-                    </div>
-                  </div>
-                  <small className="muted">
-                    O percentual futuro é independente dos 100% dos potes e será
-                    calculado somente sobre o que restar depois de patrimônios e
-                    contas.
-                  </small>
                 </div>
 
                 <div
@@ -3531,7 +3360,7 @@ function FinanceModal({
                       <small>
                         {potAllocationBase(selectedSetupPot) === "gross"
                           ? "Calculado sobre o aporte bruto"
-                          : "Calculado depois de patrimônios e Mercado Livre"}
+                          : "Calculado depois dos patrimônios"}
                       </small>
                       <strong>
                         {selectedSetupPot.id === "patrimonio_manuela"
@@ -3564,17 +3393,13 @@ function FinanceModal({
                         .reduce((sum, x) => sum + x.value, 0)
                     }
                     onChange={(nextValue) => {
-                      if (selectedSetupPot.id === MARKETPLACE_ID) {
-                        setSetupMarketplacePct(nextValue);
-                      } else {
-                        setSetupPots((items) =>
-                          items.map((x) =>
-                            x.id === selectedSetupPot.id
-                              ? { ...x, value: nextValue }
-                              : x,
-                          ),
-                        );
-                      }
+                      setSetupPots((items) =>
+                        items.map((x) =>
+                          x.id === selectedSetupPot.id
+                            ? { ...x, value: nextValue }
+                            : x,
+                        ),
+                      );
                     }}
                   />
                 </div>
@@ -3675,7 +3500,7 @@ function FinanceModal({
                 <span className="eyebrow">PLANO CONFIGURADO</span>
                 <h2>Seu planejamento está pronto.</h2>
                 <p>
-                  Patrimônios, contas, Mercado Livre e potes já foram
+                  Patrimônios, contas e potes já foram
                   calculados. Você será levado ao dashboard.
                 </p>
                 <button type="button" className="primary" onClick={close}>
@@ -3701,7 +3526,7 @@ function FinanceModal({
             <small>{movementMode === "direct"
               ? "Dinheiro novo: você escolhe um destino. Não será dividido automaticamente."
               : movementMode === "distributed"
-                ? "Dinheiro novo, como salário ou vendas: divisão automática entre patrimônios, contas, Mercado Livre e potes, conforme suas regras."
+                ? "Dinheiro novo, como salário ou vendas: divisão automática entre patrimônios, contas e potes, conforme suas regras."
                 : movementMode === "expense"
                   ? "O valor sai somente do pote selecionado, respeitando o saldo disponível."
                   : "Transferência interna entre saldos: não adiciona dinheiro à conta."}</small>
@@ -3715,7 +3540,9 @@ function FinanceModal({
                 {f.pots.filter((item) => item.active || item.id === directDest).map((item) => (
                   <option key={item.id} value={item.id}>{item.name}</option>
                 ))}
-                <option value={MARKETPLACE_ID}>Reserva Mercado Livre</option>
+                {old?.id && (old.destination === MARKETPLACE_ID || (old.allocations[MARKETPLACE_ID] || 0) > 0) && (
+                    <option value={MARKETPLACE_ID}>Reserva empresarial anterior</option>
+                  )}
               </select>
             </Field>
             <p>100% do valor irá para o destino escolhido, sem aplicar os percentuais do aporte.</p>
@@ -3965,12 +3792,7 @@ function FinanceModal({
                   ];
                   const parts = allocateContribution(
                     100000,
-                    [
-                      ...next,
-                      ...(f.marketplace.active && f.marketplace.percent > 0
-                        ? [marketplacePolicyPot(f.marketplace)]
-                        : []),
-                    ],
+                    next,
                     0,
                   );
                   return Object.entries(parts)

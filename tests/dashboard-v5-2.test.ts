@@ -19,12 +19,11 @@ test("V5.2: home compacto mantém saldo e contas a pagar e patrimônios lado a l
   assert.match(css, /\.home-v52-patrimony-grid\s*\{[^}]*grid-template-columns:\s*repeat\(2/);
 });
 
-test("V5.2: Mercado Livre segue isolado, com saldo real e acesso à gestão", () => {
-  assert.match(home, /home-v52-marketplace-row/);
-  assert.match(home, /cents={b\.marketplace}/);
-  assert.match(home, /type: "marketplace"/);
-  assert.match(home, /Separada do dinheiro pessoal/);
-  assert.match(home, /f\.marketplace\.percent/);
+test("Reserva empresarial antiga não ocupa a home, e segue acessível nas configurações se houver saldo", () => {
+  assert.doesNotMatch(home, /home-v52-marketplace-row|Reserva Mercado Livre|type: "marketplace"/);
+  assert.match(view, /b\.marketplace !== 0[\s\S]*?Reserva empresarial anterior[\s\S]*?Consultar saldo e histórico/);
+  assert.match(view, /contributionPolicy\(f, false\)/);
+  assert.doesNotMatch(view, /className="setup-marketplace-first"|className="marketplace-allocation-card"/);
 });
 
 test("V5.2: a home não duplica os potes, o resumo mensal ou o extrato", () => {
@@ -53,9 +52,9 @@ test("V5.2: mudanças são de UI e mantêm os ícones 3D anteriores", () => {
   assert.match(css, /\.ledger-v52-amount\.transfer/);
 });
 
-test("Central de vendas aposentada sem retirar a reserva empresarial", () => {
+test("Central de vendas aposentada com histórico empresarial preservado", () => {
   assert.doesNotMatch(view, /market-center-link|openCentral|<MarketCenter/);
-  assert.match(home, /Consultar reserva e movimentações do Mercado Livre/);
+  assert.match(ledger, /Reserva empresarial \(histórico\)/);
   const config = JSON.parse(fs.readFileSync(path.join(root, "vercel.json"), "utf8"));
   assert.equal((config.crons ?? []).some((job: {path:string}) => /mercado-livre/.test(job.path)), false);
   assert.equal(fs.readdirSync(path.join(root,"api")).some(name=>name.startsWith("mercado-livre")), false);
