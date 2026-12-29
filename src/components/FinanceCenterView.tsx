@@ -1,3 +1,4 @@
+import { Engraving, FinanceBrand } from "../finance/Identity";
 import { appearances, getAppearance, readAppearance, saveAppearance, alternateAppearance, type AppearanceId } from "../finance/appearance";
 import "../finance/appearance.css";
 import { ProductionPanel } from "../finance/ProductionPanel";
@@ -568,13 +569,12 @@ export default function FinanceCenterView({
   },[f,globalTerm]);
   if (!f || !b || !plan)
     return (
-      <main className="loading" aria-busy={!error} aria-live="polite">
-        <Crown className="loading-crown" size={38} strokeWidth={1.3} />
-        <span className="wordmark">
-          IMP<span>-FINANCE</span>
-        </span>
+      <main className={`loading ${dark ? "dark" : ""}`} data-appearance={appearance} aria-busy={!error} aria-live="polite">
+        <FinanceBrand />
         <p>{error || "Carregando seu planejamento…"}</p>
-        {!error && <div className="imp-skeleton" aria-hidden="true"><i/><i/><i/><i/><i/></div>}
+        {!error && <div className="imp-skeleton" aria-hidden="true">
+          <i/><i/><i/><i/><i/><i/>
+        </div>}
         {error && (
           <button onClick={retry}>
             Tentar novamente
@@ -591,6 +591,9 @@ export default function FinanceCenterView({
         ? "Mercado Livre"
         : f.pots.find((p) => p.id === id)?.name || "Categoria anterior";
   const pending = plan.pending;
+  // Alerts are drawn from the same ordered bills. Highlight the relevant row in place.
+  const reminderId = notice && notice === alertKey && !modal && !billDialog &&
+    !potDetail && !patrimonyDetail && !toast ? firstAlert?.id : undefined;
   // Resumo de mês usado em Ajustes e na exportação: mantido após a limpeza da Home V5.2.
   const currentEntries = view === "settings" ? f.entries.filter(
     (e) => !e.deleted && e.date.slice(0, 7) === month,
@@ -828,12 +831,10 @@ export default function FinanceCenterView({
     );
   }
   return (
-    <div className={`finance-app ${dark ? "dark" : ""}`} data-appearance={appearance}>
+    <div className={`finance-app ${dark ? "dark" : ""}`} data-appearance={appearance} data-saving={saving}>
       <aside className="sidebar">
-        <span className="wordmark">
-          IMP<span>-FINANCE</span>
-        </span>
-        <p className="sidebar-caption">PLANEJAMENTO DA FAMÍLIA</p>
+        <FinanceBrand />
+        <p className="sidebar-caption">Planejamento familiar</p>
         <nav>
           {navViews.map((v) => {
             const Icon = icons[v];
@@ -872,12 +873,12 @@ export default function FinanceCenterView({
       </aside>
       <div className="main-shell">
         <header className="topbar">
-          <div className="mobile-brand">{demo ? <span className="demo-brand">Demonstração</span> : "IMP-FINANCE"}</div>
+          <div className="mobile-brand"><FinanceBrand /></div>
           <span className="breadcrumb">
             IMP-Finance <span>/</span> {labels[view]}
           </span>
           <div className="top-actions">
-            <button type="button" className="icon-button imp-search-trigger" onClick={()=>{setMenuOpen(false);setGlobalOpen(true)}} aria-label="Busca global" title="Buscar no IMP-Finance (Ctrl/⌘ K)"><Search size={18}/></button>
+            <button type="button" className="icon-button imp-search-trigger" onClick={()=>{setMenuOpen(false);setGlobalOpen(true)}} aria-label="Busca global" title="Buscar no IMP-Finance (Ctrl/⌘ K)"><Search size={18}/><span>Buscar</span><kbd>{/Mac|iPhone|iPad/.test(window.navigator.platform) ? "⌘" : "Ctrl"} K</kbd></button>
             <button className="icon-button planning-bell" aria-label={`Avisos de contas (${plan.alerts.length})`}
               onClick={() => { setNotice(""); setLocalError(""); setMenuOpen(false); setBillDialog("alerts"); }}>
               <Bell size={18}/>{!!plan.alerts.length && <i aria-hidden="true"/>}
@@ -917,7 +918,6 @@ export default function FinanceCenterView({
         <main className="content view-transition" key={view}>
           <div className={`page-heading${view === "home" ? " home-v52-heading imp-home-heading" : view === "ledger" ? " ledger-v52-heading imp-ledger-heading" : ""}`}>
             <div>
-              {view !== "home" && view !== "ledger" && <p className="eyebrow">IMP-FINANCE</p>}
               <div className="finance-v53-page-title">
                 {(view === "bills" || view === "goals" || view === "profile") && (
                   <span className="finance-v53-page-icon" aria-hidden="true">
@@ -928,20 +928,20 @@ export default function FinanceCenterView({
               </div>
               <p className={view === "home" ? "imp-home-subtitle" : view === "ledger" ? "imp-ledger-subtitle" : undefined}>
                 {view === "home"
-                  ? `Olá, ${actorName(actor)}. Seu dinheiro, com clareza.`
+                  ? new Intl.DateTimeFormat("pt-BR",{month:"long",year:"numeric",timeZone:"UTC"}).format(new Date(asOf))
                   : view === "pots"
-                    ? "Cada entrada segue suas prioridades."
+                    ? "Distribuição de aportes e saldos por categoria."
                     : view === "bills"
-                      ? "Contas organizadas, pagamentos confirmados por você."
+                      ? "Vencimentos, pagamentos e recorrências."
                       : view === "goals"
-                        ? "Transforme contribuições em conquistas."
+                        ? "Progresso e contribuições por objetivo."
                         : view === "ledger"
                           ? "Acompanhe suas movimentações."
                           : view === "profile"
-                            ? "Acompanhe a evolução e os pontos que merecem atenção."
+                            ? "Evolução do patrimônio e saúde financeira."
                             : view === "production"
-                              ? "Gerencie suas atividades, produtividade e ganhos."
-                              : "Seu planejamento funciona do seu jeito."}
+                              ? "Atividades, tempo e ganhos."
+                              : "Perfil, aparência e regras de distribuição."}
               </p>
             </div>
             {view !== "profile" && view !== "production" && (
@@ -1011,8 +1011,9 @@ export default function FinanceCenterView({
             <div className="home-v52">
               <section className="home-v52-balances imp-home-balances" aria-label="Resumo de saldos">
                 <div className="home-v52-balance available">
+                  <Engraving />
                   <div className="home-v52-balance-title">
-                    <span>Saldo em conta</span><Wallet size={20} aria-hidden="true" />
+                    <Wallet size={18} aria-hidden="true" /><span>Saldo em conta</span>
                   </div>
                   <AnimatedMoney cents={b.free} hidden={hidden} tag="strong" />
                   <small>Disponível para gastar, sem reservas</small>
@@ -1023,7 +1024,10 @@ export default function FinanceCenterView({
                 </div>
                 <button type="button" className="home-v52-balance account imp-payable-summary" onClick={()=>setView("bills")} aria-label="Ver contas a pagar">
                   <span className="imp-payable-icon"><CalendarDays size={19}/></span>
-                  <span className="imp-payable-copy"><span>Contas a pagar</span><small>{pending.length} {pending.length === 1 ? "pendente" : "pendentes"}{plan.overdue ? " · há vencidas" : ""}</small></span>
+                  <span className="imp-payable-copy">
+                    <span>Contas a pagar</span>
+                    <small>{pending.length} {pending.length === 1 ? "pendente" : "pendentes"}{firstAlert ? " · " + dueLabel(firstAlert.date, asOf) : ""}</small>
+                  </span>
                   <AnimatedMoney cents={pending.reduce((sum,e)=>sum+e.cents,0)} hidden={hidden} tag="strong" />
                   <ChevronRight size={15}/>
                 </button>
@@ -1075,18 +1079,24 @@ export default function FinanceCenterView({
                 </div>
                 <div className="home-v52-payment-list">
                   {pending.slice(0, 3).map((e) => (
-                    <div className="home-v52-payment" key={e.id}>
+                    <div className="home-v52-payment" key={e.id} data-reminder={reminderId === e.id}>
                       <span className="home-v52-payment-date"><b>{e.date.slice(8)}</b><small>{e.date.slice(5, 7)}</small></span>
                       <span className="home-v52-payment-copy">
                         <strong>{e.description}</strong>
                         <small className={e.date < today() ? "overdue" : ""}>
-                          {e.date < today() ? "Vencida" : e.date === today() ? "Vence hoje" : displayDate(e.date)}
+                          {reminderId === e.id ? dueLabel(e.date, asOf) : e.date < today() ? "Vencida" : e.date === today() ? "Vence hoje" : displayDate(e.date)}
                         </small>
                       </span>
                       <span className="home-v52-payment-value">{cash(e.cents)}</span>
-                      <button type="button" className="home-v52-pay-action" disabled={saving}
+                      {reminderId === e.id ? (
+                        <aside className="bill-reminder" aria-label="Lembrete de vencimento">
+                          <span className="sr-only" role="status">{e.description} · {dueLabel(e.date, asOf)} · {cash(e.cents)}</span>
+                          <button type="button" className="text-button" disabled={saving} onClick={() => pay(e)}>Ver conta</button>
+                          <button type="button" className="icon-button" aria-label="Dispensar lembrete" onClick={() => setNotice("")}><X size={16}/></button>
+                        </aside>
+                      ) : <button type="button" className="home-v52-pay-action" disabled={saving}
                         aria-label={`Marcar ${e.description} como pago`} title="Marcar como pago"
-                        onClick={() => pay(e)}><Check size={17}/></button>
+                        onClick={() => pay(e)}><Check size={17}/></button>}
                     </div>
                   ))}
                   {!pending.length && (
@@ -1943,13 +1953,6 @@ export default function FinanceCenterView({
         </nav>
         {menuOpen && <div id="finance-more-menu" className="finance-v5-menu" role="menu" aria-label="Outras seções">{(["pots","profile","production","goals","settings"] as View[]).map(v=>{const Icon=icons[v];return <button role="menuitem" key={v} onClick={()=>{setView(v);setMenuOpen(false);}}><Icon size={19}/>{v === "settings" ? "Ajustes" : v === "profile" ? "Meu Perfil" : labels[v]}</button>})}</div>}
       </div>
-      {view === "home" && !!notice && notice === alertKey && firstAlert && !modal && !billDialog && !potDetail && !patrimonyDetail && !toast && (
-        <aside className="planning-popup" aria-label="Lembrete de vencimento">
-          <div role="status"><strong>{firstAlert.description}</strong><small>{dueLabel(firstAlert.date, asOf)} · {cash(firstAlert.cents)}</small></div>
-          <button type="button" className="text-button" onClick={() => pay(firstAlert)}>Ver conta</button>
-          <button type="button" className="icon-button" aria-label="Dispensar lembrete" onClick={() => setNotice("")}><X size={16}/></button>
-        </aside>
-      )}
       {globalOpen && <ModalShell title="Buscar no IMP-Finance" onClose={()=>setGlobalOpen(false)}>
         <div className="imp-global-search">
           <label className="search"><Search size={18}/><input data-initial-focus autoFocus aria-label="Pesquisar em todo o financeiro" placeholder="Movimentação, pote, meta ou seção…" value={globalQuery} onKeyDown={e=>{if(e.key==="Enter")setGlobalTerm(globalQuery)}} onChange={e=>setGlobalQuery(e.target.value)}/></label>

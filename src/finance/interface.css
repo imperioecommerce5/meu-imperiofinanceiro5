@@ -1,0 +1,278 @@
+/* Local typefaces keep the login, data sheets and offline demo consistent. */
+@font-face{font-family:"DM Sans";font-weight:100 1000;font-display:swap;src:url("@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2") format("woff2")}
+@font-face{font-family:Manrope;font-weight:200 800;font-display:swap;src:url("@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2") format("woff2")}
+@font-face{font-family:Source;font-weight:200 900;font-display:swap;src:url("@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2") format("woff2")}
+.finance-app,.login-page{font-family:"DM Sans",system-ui,sans-serif;letter-spacing:-.012em;-webkit-tap-highlight-color:transparent}
+.finance-app{--active-fill:color-mix(in srgb,var(--green) 13%,transparent);--hover-fill:color-mix(in srgb,var(--text) 5%,transparent);--ink:var(--appearance-ink,var(--surface))}
+.finance-app.dark{color-scheme:dark}
+.finance-app[data-appearance="original-light"]{--muted:#596a62}
+.finance-app :is(button,input,select,textarea){font-family:inherit;letter-spacing:inherit}
+.finance-app :is(button,summary):focus-visible,.login-page :is(a,button):focus-visible{outline:2px solid var(--green);outline-offset:3px}
+.finance-app :is(input:not([type=checkbox]),select,textarea):focus-visible{outline:3px solid color-mix(in srgb,var(--green) 18%,transparent);outline-offset:1px;border-color:var(--green)}
+.finance-app :is(.primary,.secondary,.text-button){font-size:14px;font-weight:600}
+.finance-app :is(.primary,.secondary){border-radius:9px;min-height:42px;gap:8px;padding:10px 15px}
+.finance-app .icon-button{border-radius:9px}
+.finance-app[data-appearance] .text-button{color:var(--green)}
+.finance-app[data-appearance] .secondary:not(.danger-action){background:var(--surface);color:var(--text);border:1px solid var(--border)}
+.finance-app[data-appearance] :is(.secondary,.icon-button,.account-chip):not(:disabled):hover{background:var(--soft)}
+.finance-app[data-appearance] .secondary.danger-action{color:var(--appearance-danger,#b83a3a)}
+.finance-app[data-appearance] .primary:not(:disabled):hover{filter:brightness(1.045)}
+.finance-app .panel,.finance-app .pot-card,.finance-app .ip-captures :is(header,article,details){border-radius:15px;box-shadow:none}
+.finance-app h2{font:620 18px/1.3 "DM Sans",sans-serif;letter-spacing:-.025em}
+.finance-app .content .page-heading{margin-bottom:23px}
+.finance-app .content .page-heading h1,.login-page .login-profile-panel h1{font:470 clamp(33px,3.1vw,44px)/1.12 Source,Georgia,serif;letter-spacing:-.047em;margin:0;color:var(--text)}
+.finance-app .page-heading p{font-size:14px;margin:5px 0 0;line-height:1.45;color:var(--muted)}
+.finance-app .imp-home-subtitle:first-letter{text-transform:uppercase}
+.finance-app .content{padding-top:28px}
+.finance-app .topbar{min-height:68px}
+.finance-app[data-appearance] .main-shell .topbar{background:var(--bg);box-shadow:none}
+.finance-app .topbar .breadcrumb,.finance-app .topbar .account-chip{font-size:13px}
+.finance-app .top-actions{gap:7px}
+.finance-app .top-actions .icon-button{color:var(--muted)}
+.finance-app .top-actions .icon-button:hover{color:var(--text)}
+.finance-app .top-actions .badge{font-size:11px;font-weight:510;background:var(--surface);border:1px solid var(--border);color:var(--muted);border-radius:6px}
+.finance-app .imp-search-trigger :is(span,kbd){display:none}
+.finance-app .topbar .imp-search-trigger{display:flex;align-items:center;justify-content:center;gap:8px}
+.finance-app[data-saving=true] .topbar:after,.loading[aria-busy=true]:before{content:"";position:absolute;inset:0 0 auto;height:2px;background:linear-gradient(90deg,transparent,var(--green),transparent) no-repeat;background-size:37% 100%;animation:finance-progress 1.4s ease-in-out infinite}
+@keyframes finance-progress{from{background-position:-60% 0}to{background-position:160% 0}}
+@media(min-width:1190px){
+  .finance-app .topbar .imp-search-trigger{width:auto;min-height:37px;background:var(--surface);border:1px solid var(--border);border-radius:9px;font-size:13px;padding:6px 9px 6px 12px}
+  .finance-app .imp-search-trigger :is(span,kbd){display:inline-block}
+  .finance-app .imp-search-trigger kbd{border-radius:5px;border:1px solid var(--border);font:500 11px "DM Sans",sans-serif;letter-spacing:.01em;margin-left:18px;padding:2px 5px}
+}
+.finance-brand{display:inline-flex;align-items:center;font:500 19px/1.3 "DM Sans",sans-serif;letter-spacing:-.045em;color:var(--text);white-space:nowrap}
+.finance-brand svg{width:29px;height:29px;flex:none;color:var(--green);margin-right:10px}
+.finance-brand b{font-weight:730;margin-right:.2em}
+.finance-app[data-appearance] .sidebar{padding:24px 14px 20px;background:color-mix(in srgb,var(--bg) 94%,black);box-shadow:none}
+.finance-app .sidebar .finance-brand{margin-left:9px}
+.finance-app .sidebar-caption{font-size:12px;letter-spacing:0;margin:36px 10px 12px;text-transform:none;font-weight:500}
+.finance-app .sidebar nav{gap:3px}
+.finance-app .sidebar nav button{font-size:14px;font-weight:500;padding:10px 13px;min-height:44px;border-radius:9px;gap:12px}
+.finance-app[data-appearance] .sidebar nav button:not(.active):hover{background:var(--hover-fill);color:var(--text)}
+.finance-app[data-appearance] .sidebar nav button.active{background:var(--active-fill);color:var(--green);font-weight:630}
+.finance-app .sidebar nav button.active svg:last-child{display:none}
+.finance-app .sidebar-bottom{margin-inline:10px;padding-top:16px}
+.finance-app .sidebar-bottom>span{display:flex;align-items:center;gap:6px;font-size:12px;flex-wrap:wrap}
+.finance-app .sidebar-bottom button{font-size:14px}
+.finance-app .sidebar-bottom i:not(.offline){background:var(--appearance-positive,var(--green))}
+.finance-app .mobile-nav button{font-size:11px;font-weight:520}
+.finance-app[data-appearance] .mobile-nav button.active{color:var(--green);background:var(--active-fill)}
+.finance-app[data-appearance] .mobile-nav{box-shadow:0 10px 32px #0002}
+.finance-app .finance-v5-menu button{font-size:14px;padding-block:12px}
+.finance-app .finance-v5-menu{box-shadow:0 16px 50px #0003}
+.finance-app .avatar{background:var(--active-fill)}
+/* Balance, protected savings and the two actions beneath them share a baseline. */
+.finance-app .home-v52{gap:18px}
+.finance-app .home-v52 .imp-home-balances{gap:18px;min-width:0}
+.finance-app .home-v52 .imp-home-balances .available{
+  position:relative;isolation:isolate;overflow:hidden;container-type:inline-size;
+  background:color-mix(in srgb,var(--surface) 95%,var(--green));
+  border-color:color-mix(in srgb,var(--green) 17%,var(--border));border-radius:16px;
+  padding:23px 25px;gap:7px;
+}
+.finance-engraving{position:absolute;right:0;top:0;width:54%;height:70%;pointer-events:none;color:var(--green);opacity:.58;mask-image:linear-gradient(100deg,transparent 8%,#000 94%);z-index:-1}
+.finance-app .home-v52 .available .home-v52-balance-title{display:flex;justify-content:flex-start;gap:8px;color:var(--text);font-size:15px;font-weight:550}
+.finance-app .home-v52 .available>strong{font:560 clamp(26px,calc(158cqi / var(--money-chars,12)),48px)/1.15 "DM Sans",sans-serif;letter-spacing:-.048em;overflow-wrap:anywhere;white-space:normal;font-variant-numeric:tabular-nums}
+.finance-app .home-v52 .available>small{font-size:13px}
+.finance-app .imp-month-flow{gap:16px;margin-top:12px;padding-top:16px;border-color:color-mix(in srgb,var(--text) 14%,transparent)}
+.finance-app .imp-month-flow span{font-size:13px;gap:5px;white-space:normal}
+.finance-app .imp-month-flow strong{font-size:clamp(16px,4.8cqi,23px);font-weight:570;letter-spacing:-.03em}
+.finance-app .imp-month-flow>div+div{border-left:1px solid color-mix(in srgb,var(--text) 14%,transparent);padding-left:20px}
+.finance-app .imp-home-balances .imp-payable-summary,.finance-app .home-v52 .planning-calendar{min-height:76px;padding:14px 19px;border-radius:14px;margin:0}
+.finance-app .imp-payable-icon,.finance-app .calendar-toggle>svg:first-child,.finance-app .home-v52-profile-icon{background:var(--soft);color:var(--green);width:36px;height:36px;display:grid;border-radius:10px;flex:none}
+.finance-app .calendar-toggle>svg:first-child{padding:8px}
+.finance-app .home-v52 .planning-calendar .calendar-toggle{font-size:15px;font-weight:570;gap:11px;min-height:46px}
+.finance-app .calendar-toggle strong{font-weight:570}
+.finance-app .imp-payable-copy{font-size:15px;font-weight:570}
+.finance-app .imp-payable-copy small,.finance-app .home-v52-bill-count,.finance-app .home-v52-protected-label{font-size:12px}
+.finance-app .imp-home-balances .imp-payable-summary>strong{font-size:clamp(16px,2vw,21px);font-weight:580;white-space:normal;overflow-wrap:anywhere;max-width:49%}
+.finance-app .home-v52-patrimonies{display:flex;flex-direction:column;min-width:0;border:1px solid var(--border);border-radius:16px;background:var(--surface);padding:21px 22px}
+.finance-app .home-v52-section-heading{margin:0 0 14px;gap:6px}
+.finance-app .home-v52-section-heading h2{font-size:18px}
+.finance-app .home-v52-protected-label svg{color:var(--appearance-positive,var(--green))}
+.finance-app .home-v52-patrimony-grid{flex:1;gap:12px}
+.finance-app .home-v52-patrimony-card{container-type:inline-size;gap:5px;justify-content:center;padding:12px 16px 15px;background:color-mix(in srgb,var(--text) 3%,var(--surface));border-radius:12px;border-color:transparent}
+.finance-app .home-v52-patrimony-card .home-v52-patrimony-icon,.finance-app .home-v52-patrimony-icon .pot-symbol-3d{width:60px;height:60px}
+.finance-app .home-v52-patrimony-name{font-size:13px}
+.finance-app .home-v52-patrimony-card>strong{font:560 clamp(14px,calc(158cqi / var(--money-chars,12)),24px)/1.25 "DM Sans",sans-serif;letter-spacing:-.035em;white-space:normal;overflow-wrap:anywhere}
+.finance-app .home-v52-payments{padding:20px 23px 9px;border-radius:15px}
+.finance-app .home-v52-payments .home-v52-section-heading{margin-bottom:14px}
+.finance-app .home-v52-payments .home-v52-section-heading>div{gap:2px}
+.finance-app .home-v52-payment{gap:15px;padding:15px 0}
+.finance-app .home-v52-payment-copy strong,.finance-app .home-v52-payment-value{font-size:15px;font-weight:550}
+.finance-app .home-v52-payment-copy small,.finance-app .home-v52-profile-link small{font-size:12px}
+.finance-app .home-v52-payment-date{background:var(--soft);border:0;width:42px;height:46px}
+.finance-app .home-v52-payment-date b{font-size:16px}
+.finance-app .home-v52-payment-date small{font-size:11px}
+.finance-app .home-v52-payment[data-reminder=true] .home-v52-payment-date{background:var(--active-fill);color:var(--green)}
+.bill-reminder{display:flex;gap:4px;align-items:center;flex:none}
+.bill-reminder .icon-button{width:36px;height:36px}
+.finance-app .bill-reminder .text-button{font-size:13px;padding:8px}
+.finance-app .home-v52-pay-action{width:38px;height:38px}
+.finance-app .home-v52 .home-v52-profile-link,.finance-app .imp-surplus{padding:16px 20px;min-height:76px}
+.finance-app .imp-surplus summary,.finance-app .home-v52-profile-link strong{font-size:14px}
+.finance-app .imp-surplus summary{min-height:42px}
+.finance-app .home-v52 .imp-surplus{margin:0}
+.finance-app .imp-surplus summary svg,.finance-app .calendar-toggle svg{transition:transform .2s}
+@media(min-width:1000px) and (pointer:fine){
+  .finance-app .home-v52{grid-template-columns:minmax(0,1.06fr) minmax(0,1fr);align-items:stretch;grid-template-rows:auto auto}
+  .finance-app .home-v52 .imp-home-balances{display:contents}
+  .finance-app .home-v52 .available{grid-area:1/1}
+  .finance-app .home-v52 .imp-payable-summary{grid-area:2/1;align-self:start}
+  .finance-app .home-v52 .planning-calendar{align-self:start}
+  .finance-app .home-v52 .notice{grid-column:1/-1}
+}
+@media(max-width:1180px){
+  .finance-app .home-v52 .imp-home-balances .available{padding:20px}
+  .finance-app .home-v52-patrimonies{padding:18px}
+  .finance-app .home-v52-patrimony-card{padding:13px}
+  .finance-app .home-v52-patrimony-name{font-size:12px}
+  .finance-app .imp-month-flow>div+div{padding-left:12px}
+}
+@media(max-width:800px),(max-width:1366px) and (pointer:coarse){
+  .finance-app .main-shell .topbar{min-height:60px;height:auto;padding:8px max(14px,env(safe-area-inset-right)) 8px max(14px,env(safe-area-inset-left))}
+  .mobile-brand .finance-brand{font-size:16px}
+  .mobile-brand .finance-brand svg{width:22px;height:22px;margin-right:7px}
+  .finance-app .top-actions .icon-button{min-width:39px;min-height:42px}
+  .finance-app .content .page-heading{margin-bottom:18px}
+  .finance-app .content .page-heading h1{font-size:33px}
+  .finance-app .top-actions .badge.warning{display:none}
+  .finance-app .imp-sync-mobile{font-size:11px;right:16px;margin-top:5px}
+  .finance-app .content:has(.imp-home-heading),.finance-app .content:has(.imp-ledger-heading){padding:22px max(16px,env(safe-area-inset-right)) calc(120px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+  .finance-app .page-heading p{font-size:13px}
+  .finance-app .home-v52,.finance-app .home-v52 .imp-home-balances{gap:13px}
+  .finance-app .home-v52 .imp-home-balances .available>strong{font-size:clamp(24px,calc(142cqi / var(--money-chars,12)),40px)}
+  .finance-app .imp-home-balances .imp-payable-summary,.finance-app .home-v52 .planning-calendar{min-height:66px;padding:11px 14px}
+  .finance-app .home-v52 .planning-calendar .calendar-toggle{min-height:44px}
+  .finance-app .home-v52-patrimonies{padding:15px}
+  .finance-app .home-v52 .home-v52-patrimony-grid{gap:9px}
+  .finance-app .home-v52-payments{padding:16px 15px 4px}
+  .finance-app .home-v52-patrimony-card .home-v52-patrimony-icon,.finance-app .home-v52-patrimony-icon .pot-symbol-3d{width:47px;height:47px}
+  .finance-app .home-v52 .home-v52-profile-link,.finance-app .imp-surplus{padding:12px 16px;min-height:68px}
+  .finance-app .home-v52-section-heading h2{font-size:16px}
+  .finance-app .home-v52-bill-count,.finance-app .home-v52-protected-label,.finance-app .imp-payable-copy small{font-size:11px}
+  .finance-app .home-v52-payment{gap:10px}
+  .finance-app .home-v52-payment-copy strong,.finance-app .home-v52-payment-value{font-size:14px}
+}
+@media(max-width:600px){
+  .finance-app .top-actions{gap:1px}
+  .finance-app .home-v52 .available>small,.finance-app .imp-month-flow span{font-size:12px}
+  .finance-app .home-v52 .imp-home-balances .available{padding:17px 18px;gap:5px}
+  .finance-app .home-v52 .available .home-v52-balance-title{font-size:14px}
+  .finance-app .imp-month-flow{padding-top:13px;margin-top:10px;gap:6px}
+  .finance-app .imp-month-flow>div+div{padding-left:12px}
+  .finance-app .home-v52 .home-v52-patrimony-card{padding:10px}
+  .finance-app .home-v52 .home-v52-payment{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;column-gap:9px;row-gap:3px}
+  .finance-app .home-v52-payment[data-reminder=true] .home-v52-payment-value{grid-column:3/-1}
+  .finance-app .bill-reminder{grid-column:2/-1;justify-content:space-between}
+  .finance-app .bill-reminder .text-button{padding-left:0}
+  .finance-app .home-v52-payment-value{max-width:36vw;white-space:normal;overflow-wrap:anywhere;text-align:right}
+  .finance-app .home-v52-payments .text-button{font-size:12px}
+  .finance-app .home-v52 .home-v52-profile-link small{font-size:11px}
+  .finance-app .imp-payable-copy,.finance-app .home-v52 .planning-calendar .calendar-toggle{font-size:14px}
+  .finance-app .topbar .badge{display:none}
+}
+@media(max-width:370px){
+  .mobile-brand .finance-brand{font-size:14px}
+  .mobile-brand .finance-brand svg{display:none}
+  .finance-app .top-actions .icon-button{width:35px;min-width:34px}
+  .finance-app .imp-month-flow span,.finance-app .home-v52-patrimony-name{font-size:11px}
+  .finance-app .home-v52 .home-v52-patrimony-card{padding:9px}
+}
+
+/* Modal forms, filters and the movement switcher. */
+.finance-app .modal-backdrop{backdrop-filter:blur(4px);background-color:#090a0899}
+.finance-app[data-appearance] .modal{box-shadow:0 22px 80px #0003}
+.finance-app .modal h2{font:610 21px/1.3 "DM Sans",sans-serif;letter-spacing:-.035em}
+.finance-app .modal :is(label,.field>span,.field label){font-size:13px}
+.finance-app .modal .field :is(input,textarea,select){border-radius:9px}
+.finance-app .finance-v53-sheet .finance-v5-entry-tabs{
+  display:grid;position:relative;isolation:isolate;padding:4px;margin:4px 16px 10px;
+  width:calc(100% - 32px);background:var(--soft);border-radius:13px;gap:0
+}
+.finance-app .finance-v53-sheet .finance-v5-entry-tabs button{
+  background:transparent;border:0;box-shadow:none;flex-direction:row;font-size:14px;
+  font-weight:550;gap:6px;padding:6px;min-height:48px;border-radius:10px
+}
+.finance-app .finance-v53-sheet .finance-v5-entry-tabs button.selected{background:var(--surface);color:var(--text)}
+.finance-app .finance-v53-sheet .finance-v5-entry-tabs .pot-symbol-3d{width:30px;height:30px}
+@supports selector(:has(*)){
+  .finance-app .finance-v53-sheet .finance-v5-entry-tabs:has(.selected)::before{
+    position:absolute;content:"";z-index:-1;inset:4px auto 4px 4px;width:calc((100% - 8px) / 3);
+    background:var(--surface);border:1px solid var(--border);border-radius:10px;
+    box-shadow:0 2px 5px #0001;transition:transform .26s cubic-bezier(.2,.72,.22,1);
+  }
+  .finance-app .finance-v53-sheet .finance-v5-entry-tabs:has(:nth-child(2).selected)::before{transform:translateX(100%)}
+  .finance-app .finance-v53-sheet .finance-v5-entry-tabs:has(:nth-child(3).selected)::before{transform:translateX(200%)}
+  .finance-app .finance-v53-sheet .finance-v5-entry-tabs .selected{background:transparent;color:var(--green);font-weight:650}
+}
+.finance-app .ledger-v52-panel{padding:18px 20px}
+.finance-app .imp-ledger-header h2{font-size:18px}
+.finance-app .imp-ledger-header p,.finance-app .ledger-v52-day-heading,.finance-app .imp-ledger-actions button,.finance-app .imp-filter-field>span,.finance-app .imp-active-filters button{font-size:13px}
+.finance-app .imp-ledger-actions button{min-height:38px}
+.finance-app .imp-ledger-search-row .search{border-radius:10px}
+.finance-app .imp-ledger-filter-fields{background:var(--surface)}
+.finance-app :is(.imp-search-results button,.home-v52-profile-link,.home-v52-patrimony-card,.imp-payable-summary,.home-v52-pay-action):not(:disabled):hover{background:var(--soft);border-color:color-mix(in srgb,var(--green) 45%,var(--border))}
+.finance-app .ledger-v52-row-main:hover{background:var(--hover-fill)}
+.finance-app .imp-search-results button{padding:13px;border-radius:10px}
+.finance-app .imp-search-results small{font-size:12px}
+.finance-app .ip-captures .ip-wallet-cta{border-radius:10px}
+.finance-app .ip-captures :is(.ip-secondary,.ip-delete){border-radius:9px}
+.finance-app .finance-v5-menu{max-height:calc(100dvh - 106px);overflow-y:auto}
+@media(max-width:600px){
+ .finance-app .finance-v53-sheet .finance-v5-entry-tabs button{font-size:13px;flex-direction:column;gap:3px}
+ .finance-app .imp-ledger-actions button,.finance-app .imp-ledger-header p,.finance-app .imp-ledger-filter-fields .imp-filter-field>span{font-size:12px}
+ .finance-app .imp-ledger-actions .text-button{padding:4px 0}
+ .finance-app .imp-ledger-header h2{font-size:16px}
+ .finance-app .imp-filter-toggle{font-size:13px;padding-inline:11px}
+ .finance-app .ledger-v52-panel{padding:15px}
+ .finance-app .imp-ledger-search-row .search input,.finance-app .imp-ledger-filter-fields :is(select,input:not([type=checkbox])){font-size:16px;height:44px}
+ .finance-app .home-v52 .finance-engraving{width:47%;opacity:.42}
+}
+@media(max-width:370px){
+ .finance-app .imp-ledger-actions{gap:5px;flex-wrap:wrap}
+ .finance-app .imp-ledger-actions button{font-size:11px}
+}
+/* Profile choice and first paint. */
+.login-page,.loading{--surface:#21221f;--text:#f7f5ee;--green:#e6c489;--muted:#b5b5aa;--border:#383a34;--bg:#171816;--soft:#2c2d29;background:var(--bg);color:var(--text);min-height:100dvh}
+.login-page{display:grid;grid-template-columns:minmax(0,1fr);place-items:center;padding:24px 16px}
+.login-page .login-form{padding:0;width:min(445px,100%);min-width:0;display:block}
+.login-page .login-profile-panel{padding:clamp(24px,6vw,38px);border-radius:20px;border:1px solid var(--border);background:var(--surface);overflow:hidden;isolation:isolate;box-shadow:0 22px 68px #0002}
+.identity-header{position:relative;display:flex;align-items:center;margin-bottom:53px}
+.identity-header .finance-engraving{width:66%;right:-46px;top:-48px;height:137px}
+.login-page .login-profile-panel h1{font-size:clamp(29px,6vw,35px);margin-bottom:10px}
+.login-page .login-profile-panel p{color:var(--muted);font-size:14px}
+.login-page .profile-picker{grid-template-columns:minmax(0,1fr);gap:10px;margin:25px 0 14px}
+.login-page .profile-picker button{border:1px solid var(--border);background:var(--soft);padding:14px;min-height:68px;gap:14px;flex-direction:row;align-items:center;text-align:left;color:var(--muted);border-radius:12px}
+.login-page .profile-picker strong{color:var(--text);font-size:16px;font-weight:550;flex:1}
+.login-page .profile-picker span{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;color:var(--green);font-size:16px;font-weight:620;background:#dec28e18}
+.login-page .profile-picker button+button span{color:#9cd4b9;background:#9cd4b919}
+.login-page .profile-picker button:hover{border-color:var(--green);color:var(--green)}
+.login-page .login-profile-panel .demo-login-note{font-size:12px;margin-top:22px}
+.login-page .login-profile-panel .text-button{display:flex;text-decoration:none;color:var(--green);font-size:14px;margin:0 auto;justify-content:center}
+.login-page .login-profile-panel .notice.danger{color:#ffbcb5;line-height:1.4;background:#ad4e4a18}
+.loading{gap:16px;position:relative;min-height:100dvh;text-align:center}
+.loading:not(.dark){--bg:#f5f6f3;--surface:#fff;--text:#24312d;--green:#176c53;--muted:#596a62;--border:#e5e8e1}
+.loading p{color:var(--muted);font-size:14px}
+.loading button{background:var(--green);color:var(--bg);border-radius:10px;padding:12px 18px}
+.loading .imp-skeleton{width:min(720px,100%);gap:13px}
+.loading .imp-skeleton i{background:linear-gradient(100deg,var(--surface) 18%,color-mix(in srgb,var(--text) 6%,var(--surface)) 45%,var(--surface) 80%);background-size:220% 100%;border-radius:14px;height:62px}
+.loading .imp-skeleton i:nth-child(-n+2){height:174px;grid-column:auto}
+.loading .imp-skeleton i:nth-child(n+5){grid-column:1/-1}
+@media(max-width:600px){
+  .loading{padding:16px}
+  .loading .imp-skeleton{grid-template-columns:minmax(0,1fr)}
+  .loading .imp-skeleton i:nth-child(2){height:62px}
+  .loading .imp-skeleton i:nth-child(3){height:128px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .finance-app .view-transition,.finance-app .imp-ledger-filter-fields,.finance-app .finance-v5-menu,.finance-app #bill-calendar,.login-page .login-form{animation:finance-open .23s cubic-bezier(.2,.7,.25,1)}
+  .finance-app .mobile-nav button.active svg{animation:finance-nav .24s ease-out}
+  .finance-spinner{animation:finance-spin .85s linear infinite}
+  @keyframes finance-open{from{opacity:.35;transform:translateY(5px)}}
+  @keyframes finance-nav{from{transform:translateY(2px)}}
+  @keyframes finance-spin{to{transform:rotate(360deg)}}
+}
+@media(prefers-reduced-motion:reduce){
+ .login-page *,.loading *,.loading::before,.finance-app[data-saving=true] .topbar:after{animation:none!important;transition:none!important}
+}

@@ -1,11 +1,11 @@
 export const appearances = [
   {id:'original-dark',name:'Original escuro',dark:true,bg:'#101619',surface:'#182126',accent:'#7fb59b',description:'O visual escuro atual'},
   {id:'original-light',name:'Original claro',dark:false,bg:'#f5f6f3',surface:'#ffffff',accent:'#176c53',description:'O visual claro atual'},
-  {id:'imperial',name:'Imperial Black',dark:true,bg:'#101113',surface:'#1c1e22',accent:'#d4b477',description:'Grafite e dourado champagne'},
+  {id:'imperial',name:'Imperial Black',dark:true,bg:'#171816',surface:'#21221f',accent:'#e6c489',description:'Grafite e dourado champagne'},
   {id:'emerald',name:'Emerald',dark:true,bg:'#101815',surface:'#1b2822',accent:'#82c9a6',description:'Verde esmeralda premium'},
   {id:'titanium',name:'Titanium',dark:true,bg:'#111214',surface:'#222428',accent:'#c4c6cd',description:'Neutro e minimalista'},
   {id:'midnight',name:'Midnight',dark:true,bg:'#0c1423',surface:'#172235',accent:'#89a9ed',description:'Azul noturno'},
-  {id:'pearl',name:'Pearl White',dark:false,bg:'#f4f3f0',surface:'#ffffff',accent:'#987538',description:'Branco pérola e dourado fosco'},
+  {id:'pearl',name:'Pearl White',dark:false,bg:'#f4f3f0',surface:'#ffffff',accent:'#825c22',description:'Branco pérola e dourado fosco'},
 ] as const;
 export type AppearanceId = typeof appearances[number]['id'];
 export type Appearance = typeof appearances[number];

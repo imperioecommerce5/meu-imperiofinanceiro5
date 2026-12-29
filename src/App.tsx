@@ -7,7 +7,8 @@ import {
 } from "firebase/auth";
 import { auth } from "./firebase";
 import FinanceCenterView from "./components/FinanceCenterView";
-import { ArrowRight, User, Users } from "lucide-react";
+import { ArrowRight, LoaderCircle } from "lucide-react";
+import { FinanceBrand, Engraving } from "./finance/Identity";
 import { Actor } from "./finance/model";
 import "./finance/finance.css";
 import "./finance/refinements.css";
@@ -84,69 +85,35 @@ export default function App() {
 
   return (
     <div className="login-page">
-      <div className="login-story">
-        <span className="wordmark">
-          IMP<span>-FINANCE</span>
-        </span>
-        <div>
-          <p className="eyebrow">PLANEJAMENTO DA FAMÍLIA</p>
-          <h1>
-            Um plano.
-            <br />
-            Duas pessoas.
-          </h1>
-          <p>Organizem o dinheiro juntos, com clareza sobre cada decisão.</p>
-        </div>
-        <span className="login-foot">
-          Cada movimento, com o nome de quem registrou.
-        </span>
-      </div>
       <main className="login-form">
         <div className="login-profile-panel">
-          <span className="eyebrow">BEM-VINDOS AO SEU IMPÉRIO</span>
-          <h2>
-            Quem está
-            <br />
-            entrando agora?
-          </h2>
-          <p>Toque no seu perfil para entrar. Não é necessário digitar senha.</p>
-          <div
-            className="profile-picker"
-            role="group"
-            aria-label="Quem está entrando"
-          >
-            <button
-              type="button"
-              disabled={!!loadingProfile}
-              onClick={() => loginAs("voce")}
-            >
-              <User size={25} />
-              <strong>{loadingProfile === "voce" ? "Entrando…" : "Rhuan"}</strong>
-              <span>Entrar como Rhuan</span>
-              <ArrowRight size={16} />
-            </button>
-            <button
-              type="button"
-              disabled={!!loadingProfile}
-              onClick={() => loginAs("esposa")}
-            >
-              <Users size={25} />
-              <strong>{loadingProfile === "esposa" ? "Entrando…" : "Anne"}</strong>
-              <span>Entrar como Anne</span>
-              <ArrowRight size={16} />
-            </button>
+          <div className="identity-header">
+            <FinanceBrand />
+            <Engraving />
+          </div>
+          <h1>Quem está entrando?</h1>
+          <p>Escolha o perfil que vai registrar as movimentações.</p>
+          <div className="profile-picker" role="group" aria-label="Quem está entrando" aria-busy={!!loadingProfile}>
+            {(["voce", "esposa"] as const).map(profile => {
+              const name = profile === "voce" ? "Rhuan" : "Anne";
+              const active = loadingProfile === profile;
+              return <button key={profile} type="button" disabled={!!loadingProfile}
+                aria-label={active ? "Entrando…" : "Entrar como " + name}
+                onClick={() => loginAs(profile)}>
+                <span aria-hidden="true">{name[0]}</span>
+                <strong>{active ? "Entrando…" : name}</strong>
+                {active ? <LoaderCircle className="finance-spinner" size={19}/> : <ArrowRight size={19}/>}
+              </button>;
+            })}
           </div>
           {error && (
             <div className="notice danger" role="alert">
               {error}
             </div>
           )}
-          <p className="login-security">
-            As movimentações ficam identificadas como Rhuan ou Anne no extrato.
-          </p>
           {demo ? (
             <p className="demo-login-note">
-              Demonstração com dados fictícios: escolha Rhuan ou Anne para entrar.
+              Demonstração com dados fictícios.
             </p>
           ) : (
             <a href="?demo=1" className="text-button">
