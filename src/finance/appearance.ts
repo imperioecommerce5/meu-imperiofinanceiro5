@@ -13,15 +13,19 @@ export type PreferenceStore = {getItem(key:string):string|null;setItem(key:strin
 export const appearanceKey=(actor:string)=>`imperio_appearance_v1_${actor}`;
 export const getAppearance=(id:unknown):Appearance|undefined=>appearances.find(t=>t.id===id);
 export function readAppearance(store:PreferenceStore,actor:string):AppearanceId {
-  return getAppearance(store.getItem(appearanceKey(actor)))?.id ?? (store.getItem('imperio_visual')==='light'?'original-light':'original-dark');
+  const chosen=getAppearance(store.getItem(appearanceKey(actor)))?.id;
+  const migrated=store.getItem(appearanceKey(actor)+'_imp2027');
+  if(chosen && (chosen!=='original-dark'||migrated))return chosen;
+  return !chosen && store.getItem('imperio_visual')==='light' ? 'original-light' : 'imperial';
 }
 export function saveAppearance(store:PreferenceStore,actor:string,id:AppearanceId){
   const theme=getAppearance(id);if(!theme)return;
   store.setItem(appearanceKey(actor),theme.id);
+  store.setItem(appearanceKey(actor)+'_imp2027','1');
   store.setItem(`${appearanceKey(actor)}_${theme.dark?'dark':'light'}`,theme.id);
 }
 export function alternateAppearance(store:PreferenceStore,actor:string,id:AppearanceId):AppearanceId {
   const current=getAppearance(id)??appearances[0];
   const target=getAppearance(store.getItem(`${appearanceKey(actor)}_${current.dark?'light':'dark'}`));
-  return target&&target.dark!==current.dark?target.id:current.dark?(current.id==='original-dark'?'original-light':'pearl'):(current.id==='original-light'?'original-dark':'imperial');
+  return target&&target.dark!==current.dark?target.id:current.dark?(current.id==='original-dark'?'original-light':'pearl'):'imperial';
 }

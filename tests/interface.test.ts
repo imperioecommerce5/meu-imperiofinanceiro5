@@ -630,3 +630,25 @@ test("IMP-Finance: rascunho recuperável não gera lançamento sem salvar", asyn
     assert.equal(dom.window.sessionStorage.getItem("imp-finance-draft:demo:voce"),null);
   }finally{dom.window.close();}
 });
+
+test("IMP-Finance: filtros avançados ficam recolhidos e não escondem as movimentações", async () => {
+  const dom = await openApp();
+  try {
+    const doc=dom.window.document;
+    assert.ok(doc.querySelector(".imp-month-flow"));
+    assert.match(doc.querySelector(".imp-month-flow")!.textContent || "",/Entradas do mês.*Saídas do mês/);
+    assert.equal(doc.querySelector(".finance-app")?.getAttribute("data-appearance"),"imperial");
+    click(dom,"Extrato");await sleep();
+    const filters=doc.querySelector<HTMLElement>("#imp-ledger-filter-fields")!;
+    const toggle=doc.querySelector<HTMLButtonElement>(".imp-filter-toggle")!;
+    assert.equal(filters.hidden,true);
+    assert.ok(doc.querySelector(".ledger-v52-row-main"));
+    toggle.click();await sleep();assert.equal(filters.hidden,false);
+    const status=doc.querySelector<HTMLSelectElement>('[aria-label="Status da movimentação"]')!;
+    status.value="pending";status.dispatchEvent(new dom.window.Event("change",{bubbles:true}));await sleep();
+    click(dom,"Ver resultados");await sleep();
+    assert.equal(filters.hidden,true);
+    assert.equal(doc.querySelectorAll(".ledger-v52-row-main").length,1);
+    assert.match(doc.querySelector(".ledger-v52-row-main")!.textContent!,/Internet residencial/);
+  } finally {dom.window.close();}
+});

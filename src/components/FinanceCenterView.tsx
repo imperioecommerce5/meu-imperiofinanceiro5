@@ -51,6 +51,8 @@ import {
   Menu as MenuIcon,
   Crown,
   ReceiptText,
+  SlidersHorizontal,
+  ListChecks,
 } from "lucide-react";
 import { useFinance } from "../finance/useFinance";
 import {
@@ -330,6 +332,7 @@ export default function FinanceCenterView({
   const [ledgerTerm, setLedgerTerm] = useState("");
   const [allMonths, setAllMonths] = useState(false);
   const [entryStatus, setEntryStatus] = useState("all");
+  const [ledgerFiltersOpen, setLedgerFiltersOpen] = useState(false);
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   useEffect(() => { const t = window.setTimeout(() => setLedgerTerm(search), 180); return () => clearTimeout(t); }, [search]);
@@ -679,6 +682,11 @@ export default function FinanceCenterView({
   // O extrato apresenta o registro existente, sem criar uma segunda transação:
   // aportes entre potes têm sinal neutro porque não representam nova renda.
   const selectedEntries = filtered.filter(e => selectedIds.includes(e.id));
+  const activeFilterCount = [filter !== "all", potFilter !== "all", actorFilter !== "all", entryStatus !== "all", showDeleted, allMonths].filter(Boolean).length;
+  const thisMonth = asOf.slice(0,7);
+  const monthMovements = view === "home" ? f.entries.filter(e => !e.deleted && e.status === "paid" && e.date <= asOf && e.date.slice(0,7) === thisMonth && !e.source.startsWith("marketplace:")) : [];
+  const homeIncome = monthMovements.filter(e=>e.kind==="income").reduce((sum,e)=>sum+e.cents,0);
+  const homeExpense = monthMovements.filter(e=>e.kind==="expense").reduce((sum,e)=>sum+e.cents,0);
   function resetLedgerFilters() {
     setSearch(""); setLedgerTerm(""); setFilter("all"); setPotFilter("all");
     setActorFilter("all"); setEntryStatus("all"); setShowDeleted(false); setAllMonths(false);
@@ -873,13 +881,9 @@ export default function FinanceCenterView({
         </header>
         <span role="status" className="imp-sync-mobile">{saving ? "Sincronizando…" : status === "Demonstração local" ? "Demonstração local" : status === "Salvo" ? "Sincronizado" : status}</span>
         <main className="content view-transition" key={view}>
-          <div className={`page-heading${view === "home" ? " home-v52-heading" : view === "ledger" ? " ledger-v52-heading" : ""}`}>
+          <div className={`page-heading${view === "home" ? " home-v52-heading imp-home-heading" : view === "ledger" ? " ledger-v52-heading imp-ledger-heading" : ""}`}>
             <div>
-              <p className="eyebrow">
-                {view === "home"
-                  ? (plan.overdue ? "CONTAS VENCIDAS" : plan.margin < 0 ? "ATENÇÃO AO SALDO" : plan.alerts.length ? "VENCIMENTOS PRÓXIMOS" : "SEU PLANEJAMENTO EM DIA")
-                  : "IMP-FINANCE"}
-              </p>
+              {view !== "home" && view !== "ledger" && <p className="eyebrow">IMP-FINANCE</p>}
               <div className="finance-v53-page-title">
                 {(view === "bills" || view === "goals" || view === "profile") && (
                   <span className="finance-v53-page-icon" aria-hidden="true">
@@ -888,9 +892,9 @@ export default function FinanceCenterView({
                 )}
                 <h1>{labels[view]}</h1>
               </div>
-              <p>
+              <p className={view === "home" ? "imp-home-subtitle" : view === "ledger" ? "imp-ledger-subtitle" : undefined}>
                 {view === "home"
-                  ? (firstAlert ? `${firstAlert.description} · ${dueLabel(firstAlert.date, asOf)}` : pending.length ? `Próximo vencimento em ${displayDate(pending[0].date)}.` : "Nenhuma conta pendente.")
+                  ? `Olá, ${actorName(actor)}. Seu dinheiro, com clareza.`
                   : view === "pots"
                     ? "Cada entrada segue suas prioridades."
                     : view === "bills"
@@ -898,7 +902,7 @@ export default function FinanceCenterView({
                       : view === "goals"
                         ? "Transforme contribuições em conquistas."
                         : view === "ledger"
-                          ? "Cada movimento conta a história do seu dinheiro."
+                          ? "Acompanhe suas movimentações."
                           : view === "profile"
                             ? "Acompanhe a evolução e os pontos que merecem atenção."
                             : view === "production"
@@ -969,21 +973,24 @@ export default function FinanceCenterView({
           )}
           {view === "home" && (
             <div className="home-v52">
-              <section className="home-v52-balances" aria-label="Resumo de saldos">
+              <section className="home-v52-balances imp-home-balances" aria-label="Resumo de saldos">
                 <div className="home-v52-balance available">
                   <div className="home-v52-balance-title">
-                    <span>Saldo em conta</span><PotSymbol symbol="wallet" />
+                    <span>Saldo em conta</span><Wallet size={20} aria-hidden="true" />
                   </div>
                   <AnimatedMoney cents={b.account} hidden={hidden} tag="strong" />
                   <small>Dinheiro registrado em conta</small>
-                </div>
-                <div className="home-v52-balance account">
-                  <div className="home-v52-balance-title">
-                    <span>Contas a pagar</span><PotSymbol symbol="debts" />
+                  <div className="imp-month-flow" aria-label="Movimentações confirmadas do mês">
+                    <div><span><ArrowDownLeft size={14}/> Entradas do mês</span><strong>{cash(homeIncome)}</strong></div>
+                    <div><span><ArrowUpRight size={14}/> Saídas do mês</span><strong>{cash(homeExpense)}</strong></div>
                   </div>
-                  <AnimatedMoney cents={pending.reduce((sum,e)=>sum+e.cents,0)} hidden={hidden} tag="strong" />
-                  <small>{pending.length} pendentes · sem bloqueio</small>
                 </div>
+                <button type="button" className="home-v52-balance account imp-payable-summary" onClick={()=>setView("bills")} aria-label="Ver contas a pagar">
+                  <span className="imp-payable-icon"><CalendarDays size={19}/></span>
+                  <span className="imp-payable-copy"><span>Contas a pagar</span><small>{pending.length} {pending.length === 1 ? "pendente" : "pendentes"}{plan.overdue ? " · há vencidas" : ""}</small></span>
+                  <AnimatedMoney cents={pending.reduce((sum,e)=>sum+e.cents,0)} hidden={hidden} tag="strong" />
+                  <ChevronRight size={15}/>
+                </button>
               </section>
               <section className="home-v52-patrimonies" aria-label="Patrimônios protegidos">
                 <div className="home-v52-section-heading">
@@ -1016,8 +1023,46 @@ export default function FinanceCenterView({
                 </div>
               )}
               <BillCalendar f={f} asOf={asOf} cash={cash} onChoose={pay} />
+              {b.buckets.free < 0 && (
+                <div className="notice danger">
+                  O saldo sem distribuição está em {cash(b.buckets.free)}.
+                  Revise transferências e pagamentos anteriores.
+                </div>
+              )}
+              <section className="home-v52-payments" aria-label="Próximos pagamentos">
+                <div className="home-v52-section-heading">
+                  <div>
+                    <h2>Próximos pagamentos</h2>
+                    <span className="home-v52-bill-count">{pending.length} {pending.length === 1 ? "conta pendente" : "contas pendentes"}</span>
+                  </div>
+                  <button type="button" className="text-button" onClick={() => setView("bills")}>Ver contas <ChevronRight size={16} /></button>
+                </div>
+                <div className="home-v52-payment-list">
+                  {pending.slice(0, 3).map((e) => (
+                    <div className="home-v52-payment" key={e.id}>
+                      <span className="home-v52-payment-date"><b>{e.date.slice(8)}</b><small>{e.date.slice(5, 7)}</small></span>
+                      <span className="home-v52-payment-copy">
+                        <strong>{e.description}</strong>
+                        <small className={e.date < today() ? "overdue" : ""}>
+                          {e.date < today() ? "Vencida" : e.date === today() ? "Vence hoje" : displayDate(e.date)}
+                        </small>
+                      </span>
+                      <span className="home-v52-payment-value">{cash(e.cents)}</span>
+                      <button type="button" className="home-v52-pay-action" disabled={saving}
+                        aria-label={`Marcar ${e.description} como pago`} title="Marcar como pago"
+                        onClick={() => pay(e)}><Check size={17}/></button>
+                    </div>
+                  ))}
+                  {!pending.length && (
+                    <div className="home-v52-payment-empty">
+                      <Check size={18} /> Nenhuma conta pendente no momento.
+                    </div>
+                  )}
+                </div>
+              </section>
               {unallocated > 0 && !surplusDismissed && (
-                <section className="surplus-card">
+                <details className="surplus-card imp-surplus">
+                  <summary><span>Saldo sem distribuição</span><strong>{cash(unallocated)}</strong><ChevronRight size={16}/></summary>
                   <div className="surplus-copy">
                     <span className="surplus-icon">
                       <Sparkles size={18} />
@@ -1090,45 +1135,8 @@ export default function FinanceCenterView({
                       Manter como saldo livre
                     </button>
                   </div>
-                </section>
+                </details>
               )}
-              {b.buckets.free < 0 && (
-                <div className="notice danger">
-                  O saldo sem distribuição está em {cash(b.buckets.free)}.
-                  Revise transferências e pagamentos anteriores.
-                </div>
-              )}
-              <section className="home-v52-payments" aria-label="Próximos pagamentos">
-                <div className="home-v52-section-heading">
-                  <div>
-                    <h2>Próximos pagamentos</h2>
-                    <span className="home-v52-bill-count">{pending.length} {pending.length === 1 ? "conta pendente" : "contas pendentes"}</span>
-                  </div>
-                  <button type="button" className="text-button" onClick={() => setView("bills")}>Ver contas <ChevronRight size={16} /></button>
-                </div>
-                <div className="home-v52-payment-list">
-                  {pending.slice(0, 3).map((e) => (
-                    <div className="home-v52-payment" key={e.id}>
-                      <span className="home-v52-payment-date"><b>{e.date.slice(8)}</b><small>{e.date.slice(5, 7)}</small></span>
-                      <span className="home-v52-payment-copy">
-                        <strong>{e.description}</strong>
-                        <small className={e.date < today() ? "overdue" : ""}>
-                          {e.date < today() ? "Vencida" : e.date === today() ? "Vence hoje" : displayDate(e.date)}
-                        </small>
-                      </span>
-                      <span className="home-v52-payment-value">{cash(e.cents)}</span>
-                      <button type="button" className="home-v52-pay-action" disabled={saving}
-                        aria-label={`Marcar ${e.description} como pago`} title="Marcar como pago"
-                        onClick={() => pay(e)}><Check size={17}/></button>
-                    </div>
-                  ))}
-                  {!pending.length && (
-                    <div className="home-v52-payment-empty">
-                      <Check size={18} /> Nenhuma conta pendente no momento.
-                    </div>
-                  )}
-                </div>
-              </section>
               <button type="button" className="home-v52-profile-link" onClick={() => setView("profile")}>
                 <span className="home-v52-profile-icon"><Crown size={19} strokeWidth={1.7} /></span>
                 <span><strong>Evolução da família</strong><small>Acompanhar conquistas e progresso no Perfil</small></span>
@@ -1138,7 +1146,8 @@ export default function FinanceCenterView({
           )}
           {view === "ledger" && (
             <div className="ledger-v52">
-              <div className="toolbar ledger-v52-toolbar">
+              <div className="ledger-v52-toolbar imp-ledger-tools">
+                <div className="imp-ledger-search-row">
                 <label className="search">
                   <Search size={17} />
                   <input
@@ -1147,13 +1156,17 @@ export default function FinanceCenterView({
                     onChange={(e) => setSearch(e.target.value)}
                   />
                 </label>
-                <input
+                <button type="button" className="imp-filter-toggle secondary" aria-expanded={ledgerFiltersOpen} aria-controls="imp-ledger-filter-fields" onClick={()=>setLedgerFiltersOpen(v=>!v)}><SlidersHorizontal size={17}/> Filtros{activeFilterCount>0 && <b>{activeFilterCount}</b>}</button>
+                </div>
+                <div id="imp-ledger-filter-fields" className="imp-ledger-filter-fields" hidden={!ledgerFiltersOpen}>
+                <label className="imp-filter-field"><span>Período</span><input
                   aria-label="Mês do extrato"
                   type="month"
                   value={month}
+                  disabled={allMonths}
                   onChange={(e) => setMonth(e.target.value)}
-                />
-                <select
+                /></label>
+                <label className="imp-filter-field"><span>Tipo</span><select
                   aria-label="Tipo de movimentação"
                   value={filter}
                   onChange={(e) => setFilter(e.target.value)}
@@ -1163,8 +1176,8 @@ export default function FinanceCenterView({
                   <option value="expense">Gastos</option>
                   <option value="transfer">Transferências</option>
                   <option value="pending">Pendentes</option>
-                </select>
-                <select
+                </select></label>
+                <label className="imp-filter-field"><span>Pote</span><select
                   aria-label="Pote do extrato"
                   value={potFilter}
                   onChange={(e) => setPotFilter(e.target.value)}
@@ -1177,8 +1190,8 @@ export default function FinanceCenterView({
                       {p.name}
                     </option>
                   ))}
-                </select>
-                <select
+                </select></label>
+                <label className="imp-filter-field"><span>Perfil</span><select
                   aria-label="Quem fez a movimentação"
                   value={actorFilter}
                   onChange={(e) => setActorFilter(e.target.value)}
@@ -1187,7 +1200,7 @@ export default function FinanceCenterView({
                   <option value="voce">Rhuan</option>
                   <option value="esposa">Anne</option>
                   <option value="sistema">Sistema</option>
-                </select>
+                </select></label>
                 <label className="checkbox">
                   <input
                     type="checkbox"
@@ -1196,22 +1209,22 @@ export default function FinanceCenterView({
                   />{" "}
                   Excluídos
                 </label>
-                <select aria-label="Status da movimentação" value={entryStatus} onChange={e=>setEntryStatus(e.target.value)}><option value="all">Todos os status</option><option value="paid">Confirmadas</option><option value="pending">Pendentes</option></select>
+                <label className="imp-filter-field"><span>Status</span><select aria-label="Status da movimentação" value={entryStatus} onChange={e=>setEntryStatus(e.target.value)}><option value="all">Todos os status</option><option value="paid">Confirmadas</option><option value="pending">Pendentes</option></select></label>
                 <label className="checkbox"><input type="checkbox" checked={allMonths} onChange={e=>setAllMonths(e.target.checked)}/>Todos os meses</label>
-                <button className="secondary" type="button" onClick={resetLedgerFilters}>Limpar filtros</button>
+                <div className="imp-filter-footer"><button type="button" className="text-button" onClick={resetLedgerFilters}>Limpar filtros</button><button type="button" className="primary" onClick={()=>setLedgerFiltersOpen(false)}>Ver resultados</button></div>
+                </div>
               </div>
               <section className="panel ledger-v52-panel">
-                <div className="imp-selection-controls"><button className="secondary" type="button" onClick={()=>{setSelectionMode(m=>!m);setSelectedIds([])}}>{selectionMode?"Cancelar seleção":"Selecionar itens"}</button>
-                  {selectionMode && <><label className="checkbox"><input type="checkbox" checked={filtered.length>0 && selectedEntries.length===filtered.length} onChange={e=>setSelectedIds(e.target.checked?filtered.map(r=>r.id):[])}/> Marcar todos</label><span role="status">{selectedEntries.length} selecionados</span><button disabled={!selectedEntries.length} className="secondary" onClick={()=>exportFile("extrato-selecao.csv",csvForEntries(selectedEntries,potName),"text/csv;charset=utf-8")}>Exportar seleção</button><button disabled={saving||!selectedEntries.length||selectedEntries.some(e=>!canArchive(e,f.closedMonths))} className="secondary danger-action" onClick={archiveSelection}>Excluir seleção</button></>}
-                </div>
-                <header className="section-heading ledger-v52-panel-header">
+                {selectionMode && <div className="imp-selection-controls"><label className="checkbox"><input type="checkbox" checked={filtered.length>0 && selectedEntries.length===filtered.length} onChange={e=>setSelectedIds(e.target.checked?filtered.map(r=>r.id):[])}/> Marcar todos</label><span role="status">{selectedEntries.length} selecionados</span><button disabled={!selectedEntries.length} className="secondary" onClick={()=>exportFile("extrato-selecao.csv",csvForEntries(selectedEntries,potName),"text/csv;charset=utf-8")}>Exportar seleção</button><button disabled={saving||!selectedEntries.length||selectedEntries.some(e=>!canArchive(e,f.closedMonths))} className="secondary danger-action" onClick={archiveSelection}>Excluir seleção</button></div>}
+                <header className="section-heading ledger-v52-panel-header imp-ledger-header">
                   <div>
-                    <small>Movimentações registradas</small>
                     <h2>{allMonths ? "Todo o histórico" : ledgerMonthTitle(month)}</h2>
                     <p>{filtered.length} {filtered.length === 1 ? "movimentação" : "movimentações"} · {f.closedMonths.includes(month) ? "Mês fechado" : "Mês aberto"}</p>
                   </div>
+                  <div className="imp-ledger-actions"><button className="text-button" type="button" title="Selecionar movimentações" onClick={()=>{setSelectionMode(m=>!m);setSelectedIds([])}}><ListChecks size={16}/>{selectionMode?"Cancelar seleção":"Selecionar itens"}</button>
                   <button
-                    className="secondary"
+                    className="text-button"
+                    title="Exportar CSV"
                     onClick={() =>
                       exportFile(
                         `extrato-${month}.csv`,
@@ -1243,8 +1256,8 @@ export default function FinanceCenterView({
                       )
                     }
                   >
-                    Exportar CSV
-                  </button>
+                    <Download size={15}/> Exportar CSV
+                  </button></div>
                 </header>
                 {ledgerDays.map(
                   ([date, entries]) => (
@@ -1260,10 +1273,7 @@ export default function FinanceCenterView({
                   </div>
                 )}
               </section>
-              <div className="notice ledger-v52-help">
-                Transferências entre potes não são novas entradas de dinheiro. Ao editar um aporte,
-                a distribuição original é preservada; novos percentuais valem apenas para novos aportes.
-              </div>
+              <details className="imp-ledger-help"><summary>Como o extrato funciona</summary><p>Transferências entre potes não são novas entradas de dinheiro. Ao editar um aporte, a distribuição original é preservada; novos percentuais valem apenas para novos aportes.</p></details>
             </div>
           )}
           {view === "pots" && (
