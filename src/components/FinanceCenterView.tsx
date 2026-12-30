@@ -14,7 +14,7 @@ import { PotSymbol, potSymbol, symbols } from "../finance/PotSymbol";
 import { AnimatedMoney } from "../finance/AnimatedMoney";
 import { PercentageControl } from "../finance/PercentageControl";
 import { storage } from "../finance/storage";
-import { useMemo, useState, FormEvent, useEffect, useRef } from "react";
+import { useMemo, useState, FormEvent, useEffect, useLayoutEffect, useRef } from "react";
 import {
   ArrowUpRight,
   ArrowDownLeft,
@@ -1040,6 +1040,31 @@ export default function FinanceCenterView({
                   <small>{pending.length} {pending.length===1?"pendente":"pendentes"}{firstAlert?" · "+dueLabel(firstAlert.date,asOf):""}</small>
                 </button>
               </div>
+              <section className="home-pots" aria-labelledby="pots-heading">
+                <div className="pots-heading">
+                  <h2 id="pots-heading">Meus potes</h2>
+                  <button type="button" onClick={() => setView("pots")}>Ver todos <ArrowUpRight size={16}/></button>
+                </div>
+                <div className="pot-shortcuts">
+                  {pots.map(p => (
+                    <button key={p.id} type="button" className="pot-shortcut"
+                      onClick={() => setPotDetail(p.id)}
+                      aria-label={p.name + (p.reserve ? ", reserva protegida" : "") + ", " + cash(b.buckets[p.id] || 0)}
+                      style={{"--pot-ink":p.color} as CSSProperties}>
+                      <span className="pot-stamp" aria-hidden="true"><PotSymbol symbol={potSymbol(p)}/></span>
+                      <span className="pot-caption">
+                        <span>{p.name}</span>
+                        <AnimatedMoney cents={b.buckets[p.id] || 0} hidden={hidden} tag="b"/>
+                      </span>
+                    </button>
+                  ))}
+                  <button type="button" className="pot-shortcut pot-create" disabled={saving}
+                    onClick={() => open({type:"pot"})}>
+                    <span className="pot-stamp"><Plus size={19}/></span>
+                    Novo pote
+                  </button>
+                </div>
+              </section>
               <div className="im-stats">
                 <button onClick={()=>setView("ledger")}><AnimatedMoney cents={homeIncome} hidden={hidden} tag="b"/><span>Entradas do mês</span></button>
                 <button onClick={()=>setView("ledger")}><AnimatedMoney cents={homeExpense} hidden={hidden} tag="b"/><span>Saídas do mês</span></button>
@@ -4158,6 +4183,27 @@ function BalanceWallet({balance,income,expense,cash,month,hidden}:{
 }){
   const [opened,setOpened] = useState(false);
   const prior = useRef(balance);
+  const wallet = useRef<HTMLButtonElement>(null);
+  const previousRect = useRef<DOMRect | null>(null);
+  function toggleWallet() {
+    if (window.matchMedia?.("(max-width: 720px) and (prefers-reduced-motion: no-preference)").matches)
+      previousRect.current = wallet.current?.getBoundingClientRect() ?? null;
+    setOpened(value => !value);
+  }
+  useLayoutEffect(() => {
+    const el = wallet.current, before = previousRect.current;
+    previousRect.current = null;
+    if (!el?.animate || !before) return;
+    const after = el.getBoundingClientRect();
+    if (!after.width) return;
+    const x = before.left - after.left + (before.width - after.width) / 2;
+    const y = before.top - after.top + (before.height - after.height) / 2;
+    const anim = el.animate([
+      { transform: `translate(${x}px, ${y}px) scale(${before.width / after.width})` },
+      { transform: "none" }
+    ], { duration: 360, easing: "cubic-bezier(.2,.83,.23,1)" });
+    return () => anim.cancel();
+  }, [opened]);
   const [direction,setDirection] = useState<"in"|"out"|"">("");
   useEffect(()=>{
     const before = prior.current;
@@ -4169,8 +4215,8 @@ function BalanceWallet({balance,income,expense,cash,month,hidden}:{
   },[balance,hidden]);
   const notes = hidden?2:balance<=0?0:1+Number(balance>=Math.max(1,expense))+Number(balance>=Math.max(1,income/2));
   return (
-    <button type="button" className="im-art im-wallet" aria-expanded={opened} data-cashflow={direction}
-        aria-label={opened?"Fechar resumo da carteira":"Abrir carteira e ver resultado do mês"} onClick={()=>setOpened(v=>!v)}>
+    <button ref={wallet} type="button" className="im-art im-wallet" aria-expanded={opened} data-cashflow={direction}
+        aria-label={opened?"Fechar resumo da carteira":"Abrir carteira e ver resultado do mês"} onClick={toggleWallet}>
       <span className="im-leather">
         <span className="im-wallet-base" aria-hidden="true"/>
         <span className="im-bills" aria-hidden="true">

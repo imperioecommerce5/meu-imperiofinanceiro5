@@ -22,20 +22,21 @@ export function BillCalendar({
   onChoose: (e: Entry) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const [offset, setOffset] = useState(0);
   const [selected, setSelected] = useState("");
   const start = monthDate(asOf.slice(0, 7) + "-01", offset);
   const month = start.slice(0, 7);
   const days = useMemo(() => {
     const byDate = new Map<string, Entry[]>();
-    if (open)
+    if (loaded)
       for (const bill of billsForMonth(f, month)) {
         const group = byDate.get(bill.date);
         if (group) group.push(bill);
         else byDate.set(bill.date, [bill]);
       }
     return byDate;
-  }, [f, month, open]);
+  }, [f, month, loaded]);
   const last = new Date(
     Date.parse(monthDate(start, 1)) - 86_400_000,
   ).getUTCDate();
@@ -51,14 +52,23 @@ export function BillCalendar({
         className="calendar-toggle"
         aria-expanded={open}
         aria-controls="bill-calendar"
-        onClick={() => setOpen((v) => !v)}
+        onClick={event => {
+          if (!open) {
+            setLoaded(true);
+            const toggle = event.currentTarget;
+            if (toggle.getBoundingClientRect().bottom + 400 > window.innerHeight)
+              toggle.scrollIntoView?.({ block:"start", behavior:window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+          }
+          setOpen((v) => !v);
+        }}
       >
         <CalendarDays size={19} />
         <strong>Calendário de contas</strong>
         <ChevronRight size={18} className={open ? "turned" : ""} />
       </button>
-      {open && (
-        <div id="bill-calendar">
+      <div className="bill-reveal" data-open={open} inert={!open} aria-hidden={!open} id="bill-calendar">
+        <div className="bill-interior">
+         {loaded && <>
           <div className="calendar-navigation">
             <button
               type="button"
@@ -80,7 +90,7 @@ export function BillCalendar({
               <ChevronRight size={18} />
             </button>
           </div>
-          <div className="bill-days">
+          <div className="bill-days" key={month}>
             {weekdays.map((d) => (
               <small key={d}>{d}</small>
             ))}
@@ -128,8 +138,9 @@ export function BillCalendar({
                 : "Nenhuma conta pendente neste mês."}
             </p>
           )}
+         </>}
         </div>
-      )}
+      </div>
     </section>
   );
 }

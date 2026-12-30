@@ -406,3 +406,125 @@ body .im-fixed .im-tools svg{transition:transform .32s var(--ease)}
  body .im-stage .im-columns{height:clamp(80px,27dvh,120px);margin:15px 0 32px}
  body .im-stage .im-readout{padding-top:8px}
 }
+
+/* Atalhos da carteira. Ícones e saldos vêm dos potes do perfil. */
+body .finance-app .im-finance .im-scene{min-height:0;padding-block:clamp(20px,2.1vw,38px);row-gap:14px}
+body .finance-app .im-finance button.im-wallet{width:min(97%,clamp(310px,26vw,430px))}
+body .finance-app .im-finance .im-stats{padding-block:20px;border-bottom:0}
+body .finance-app .im-finance .im-stats b{font-size:clamp(17px,8.5cqi,31px)}
+.finance-app .home-pots{padding-block:18px 24px;border-top:1px solid var(--rule)}
+.finance-app .pots-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 11px}
+.finance-app .home-pots h2,.finance-app .im-stage~.home-v52-payments h2,.finance-app .main-shell .content .page-heading h1{
+  font:485 clamp(26px,2.15vw,40px)/1.08 Source,Georgia,serif;letter-spacing:-.05em;color:var(--text);margin:0
+}
+.finance-app .home-pots button,.finance-app .home-pots button span{letter-spacing:-.02em}
+body .finance-app .pots-heading button{min-height:40px;gap:6px;font-size:14px;font-weight:640;color:var(--green);padding-inline:12px;margin-right:-9px;border-radius:12px}
+.finance-app .pot-shortcuts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+body .finance-app button.pot-shortcut{
+  width:100%;min-height:82px;padding:13px clamp(12px,1.12vw,23px);border-radius:16px;
+  display:flex;justify-content:flex-start;gap:clamp(10px,1vw,16px);text-align:left;
+  background:color-mix(in srgb,var(--surface) 82%,var(--bg));border:1px solid var(--rule);
+  box-shadow:inset 0 1px 0 #ffffff05;isolation:isolate
+}
+.finance-app .pot-stamp{display:grid;place-items:center;position:relative;width:clamp(38px,3.7vw,59px);flex:none;aspect-ratio:1}
+.finance-app .pot-stamp::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--pot-ink,var(--green)) 42%,transparent),transparent);scale:1.33}
+body .finance-app .pot-stamp .pot-symbol{width:100%;height:100%;position:static;display:block;max-width:none;object-fit:contain;margin:0;transform:none;filter:drop-shadow(0 3px 3px #0002)}
+.finance-app .pot-caption{min-width:0;flex:1;display:grid;gap:4px;container-type:inline-size}
+.finance-app .pot-caption>span{color:var(--muted);font-size:clamp(13px,1vw,16px);font-weight:535;line-height:1.24;overflow-wrap:anywhere}
+.finance-app .pot-caption b{font:650 clamp(14px,calc(170cqi / var(--money-chars,10)),clamp(18px,1.42vw,24px))/1.23 Manrope,"DM Sans",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.041em;overflow-wrap:anywhere}
+body .finance-app .pot-create.pot-shortcut{background:transparent;border-style:dashed;border-color:color-mix(in srgb,var(--green) 34%,transparent);color:var(--green);font-weight:640}
+.finance-app .pot-create .pot-stamp{width:34px;margin:0 4px;border-radius:50%;border:1px solid color-mix(in srgb,var(--green) 25%,transparent);background:var(--active-fill)}
+.finance-app .pot-create .pot-stamp::before{display:none}
+.finance-app .im-finance .im-cta button,body .finance-app :is(.primary,.secondary){font-weight:650;letter-spacing:-.02em;min-height:44px;border-radius:13px}
+body .finance-app .primary:not(:disabled){box-shadow:inset 0 1px #ffffff38,0 2px 3px #0001}
+body .finance-app .home-v52 .planning-calendar{border-radius:16px;padding:8px 16px;min-height:0}
+body .finance-app .planning-calendar .calendar-toggle{padding:0;min-height:50px;scroll-margin-top:18px}
+.finance-app .calendar-toggle strong{font:640 16px/1.25 Manrope,"DM Sans",sans-serif;letter-spacing:-.035em}
+.finance-app .calendar-navigation strong{font:500 clamp(20px,2vw,27px)/1.2 Source,Georgia,serif;letter-spacing:-.035em}
+.finance-app .calendar-navigation{padding-block:12px}
+body .finance-app .calendar-navigation button{width:44px;height:44px;border-radius:50%;background:var(--soft)}
+.finance-app .bill-reveal{display:grid;grid-template-rows:0fr;visibility:hidden;opacity:0;animation:none!important}
+.finance-app .bill-reveal[data-open=true]{grid-template-rows:1fr;visibility:visible;opacity:1}
+.finance-app .bill-interior{overflow:hidden;min-height:0}
+.finance-app .bill-days button{min-height:44px;border-radius:11px;font-weight:560;font-variant-numeric:tabular-nums}
+.finance-app .bill-days button:enabled{background:color-mix(in srgb,var(--green) 13%,var(--surface));font-weight:710}
+@media(max-width:1080px){
+ body .finance-app button.pot-shortcut{padding:12px;gap:9px}
+ .finance-app .pot-shortcuts{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .finance-app .pot-caption>span{font-size:13px}
+ body .finance-app .im-finance .im-scene{padding-block:22px;row-gap:18px}
+}
+@media(min-width:721px) and (max-width:980px){
+ body .finance-app .im-finance .im-scene{grid-template-columns:51% 45%}
+ body .finance-app .im-finance .im-aside{padding-top:13px}
+ body .finance-app .im-finance .im-cta button{padding-inline:13px}
+}
+@media(max-width:720px){
+ .finance-app .pot-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+
+ body .finance-app .im-finance .im-scene{padding-block:18px;row-gap:13px}
+
+ .finance-app .home-pots{padding-block:10px 17px}
+ .finance-app .pots-heading{margin-block:0 6px}
+ .finance-app .pot-stamp{width:32px}
+ body .finance-app button.pot-shortcut{min-height:78px;padding:10px 9px;gap:7px;border-radius:13px}
+ body .finance-app .pot-create.pot-shortcut{font-size:14px}
+ .finance-app .pot-caption b{font-size:clamp(13px,calc(169cqi / var(--money-chars,10)),17px)}
+ body .finance-app .home-v52 .planning-calendar{padding:8px}
+}
+@media(max-width:360px){.finance-app .pot-stamp{width:26px}.finance-app .pot-caption>span{font-size:12px}}
+@media(prefers-reduced-motion:no-preference){
+ .finance-app .bill-reveal{transition:grid-template-rows .38s cubic-bezier(.2,.8,.15,1),opacity .22s,visibility 0s .38s}
+ .finance-app .bill-reveal[data-open=true]{transition-delay:0s,.06s,0s}
+ .finance-app .bill-reveal[data-open=true] .bill-days{animation:month-arrive .32s cubic-bezier(.16,.9,.25,1) both}
+ .finance-app .calendar-toggle[aria-expanded=true] svg:first-child{animation:turn-page .43s ease-out}
+ .finance-app .calendar-toggle svg:last-child{transition:transform .34s cubic-bezier(.2,.82,.2,1)}
+ body .finance-app :is(.pot-shortcut,.primary,.secondary,.bill-days button,.calendar-navigation button,.calendar-toggle,.im-cta button){transition:background-color .2s,border-color .2s,box-shadow .2s,translate .2s,scale .18s}
+ .finance-app :is(.pot-stamp,.pots-heading svg,.text-button svg){transition:transform .3s cubic-bezier(.16,.85,.23,1)}
+ body .finance-app :is(.pot-shortcut,.primary,.secondary,.calendar-navigation button,.bill-days button,.calendar-toggle,.im-cta button):enabled:active{scale:.973;translate:0 1px}
+ @keyframes turn-page{35%{transform:rotate(-9deg)}72%{transform:rotate(4deg)}}
+ @keyframes month-arrive{from{opacity:.2;transform:translateY(-6px)}}
+}
+@media(hover:hover) and (pointer:fine){
+ body .finance-app button.pot-shortcut:hover,.finance-app .pots-heading button:hover{border-color:color-mix(in srgb,var(--green) 52%,var(--rule));background:color-mix(in srgb,var(--surface) 92%,var(--green));box-shadow:0 5px 15px #0001}
+ .finance-app .calendar-toggle:hover strong{color:var(--green)}
+ .finance-app .bill-days button:enabled:hover{border-color:var(--green)}
+}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ .finance-app .pot-shortcut:hover .pot-stamp{transform:translateY(-2px) scale(1.09) rotate(-4deg)}
+ .finance-app .pots-heading button:hover svg{transform:translate(2px,-2px)}
+ body .finance-app :is(.primary,.secondary,.pot-shortcut,.im-cta button):enabled:hover{translate:0 -2px}
+}
+
+@media(max-width:720px){
+ body .finance-app .im-finance .im-scene{grid-template-columns:61% 39%;row-gap:15px}
+ body .finance-app .im-finance .im-lead{grid-area:1/1/2/-1}
+ body .finance-app .im-finance .im-lead :is(.im-date,h1,p){max-width:61%}
+ body .finance-app .im-finance .im-lead :is(h1.im-cash,h1.im-cash strong){font-size:clamp(17px,calc(105cqi / var(--money-chars,11)),52px);letter-spacing:-.052em}
+ body .finance-app .im-finance .im-lead p{font-size:clamp(12px,3.6vw,15px)}
+ body .finance-app .im-finance button.im-wallet{grid-area:1/2;align-self:start;justify-self:end;width:min(100%,192px);z-index:2}
+ body .finance-app .im-finance .im-wallet[aria-expanded=false] .im-gesture{bottom:-6px;font-size:clamp(10px,3vw,13px);gap:3px}
+ body .finance-app .im-finance .im-date{margin-bottom:7px}
+ body .finance-app .im-finance .im-cta{margin-top:clamp(19px,calc(30vw - 84px),60px);display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ body .finance-app .im-finance .im-cta button{padding-inline:5px;gap:6px;font-size:clamp(12px,3.6vw,15px);min-height:46px}
+ body .finance-app .im-finance .im-scene .im-aside{grid-area:2/1/3/-1}
+ body .finance-app .im-finance .im-scene:has(.im-wallet[aria-expanded=true]){grid-template-rows:auto auto auto}
+ body .finance-app .im-finance .im-wallet[aria-expanded=true]{grid-area:2/1/3/-1;justify-self:center;width:min(96%,360px);margin-block:8px}
+ body .finance-app .im-finance .im-scene:has(.im-wallet[aria-expanded=true]) .im-aside{grid-row:3}
+}
+
+.finance-app .calendar-navigation{text-transform:none}
+.finance-app .calendar-navigation strong::first-letter{text-transform:uppercase}
+.finance-app .planning-calendar:has([aria-expanded=true]){border-color:color-mix(in srgb,var(--green) 36%,var(--rule))}
+.finance-app .bill-days button:focus-visible{outline-offset:-3px}
+body .finance-app .home-v52 .planning-calendar .calendar-toggle{min-height:48px}
+body .finance-app .home-v52 .planning-calendar .calendar-toggle strong{font-family:Manrope,"DM Sans",sans-serif}
+body .finance-app .im-stage .im-stats :is(b,strong){letter-spacing:-.042em}
+@media(max-width:720px){
+ body .finance-app .im-stage.im-finance .im-cta button:first-child{padding-inline:6px}
+ body .finance-app .im-finance .im-wallet[aria-expanded=true] .im-gesture{font-size:13px}
+}
+@media(max-height:650px) and (max-width:720px){
+ body .finance-app .bill-days button{height:38px;min-height:38px}
+ .finance-app .calendar-navigation{padding-block:6px}
+}
