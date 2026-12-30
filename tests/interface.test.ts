@@ -345,7 +345,7 @@ test("interface: porcentagem arrastável respeita orçamento e potes possuem sí
   try {
     click(dom, "Potes");
     await sleep();
-    assert.ok(dom.window.document.querySelectorAll(".pot-card img.pot-symbol-3d").length >= 5);
+    assert.ok(dom.window.document.querySelectorAll(".manage-pots .pot-shortcut img.pot-symbol-3d").length >= 5);
     (
       dom.window.document.querySelector(
         '[aria-label="Editar Supermercado"]',
@@ -714,5 +714,28 @@ test("início personalizado é apresentação local, pode ocultar e mover módul
     assert.deepEqual(ids(),original);assert.ok(d.querySelector('[data-home-module="calendar"]'));
     assert.deepEqual(JSON.parse(dom.window.localStorage.getItem(key)!).hidden,[]);
     assert.equal(dom.window.localStorage.getItem("imperio_demo"),before);
+  }finally{dom.window.close()}
+});
+
+test("interface: Potes replica Início e preserva os atalhos de gerenciamento",async()=>{
+  const dom=await openApp();
+  try{
+    const d=dom.window.document;
+    const snapshot=()=>Array.from(d.querySelectorAll<HTMLButtonElement>(".home-pots .pot-shortcut")).map(el=>({
+      label:el.getAttribute("aria-label"),caption:el.querySelector(".pot-caption")?.textContent,
+      ring:el.querySelector(".shortcut-ring circle:last-child")?.getAttribute("stroke-dasharray"),
+      symbol:el.querySelector("img")?.getAttribute("src")
+    }));
+    const original=snapshot();
+    assert.ok(original.length>5);
+    assert.ok(d.querySelector(".home-customize-trigger")!.compareDocumentPosition(d.querySelector(".im-scene")!) & 4);
+    const initial=dom.window.localStorage.getItem("imperio_demo");
+    click(dom,"Potes");await sleep();
+    assert.deepEqual(snapshot(),original);
+    assert.ok(d.querySelector(".managed-pot-edit"));
+    const card=d.querySelector<HTMLButtonElement>(".manage-pots .pot-shortcut:not(.pot-create)")!;
+    card.click();await sleep();
+    assert.ok(d.querySelector(".pot-detail-v5"));
+    assert.equal(dom.window.localStorage.getItem("imperio_demo"),initial);
   }finally{dom.window.close()}
 });

@@ -30,7 +30,8 @@ test("Reserva empresarial antiga não ocupa a home, e segue acessível nas confi
 });
 
 test("V5.2: a home não duplica os potes, o resumo mensal ou o extrato", () => {
-  assert.doesNotMatch(home, /<PotCard/);
+  assert.equal((home.match(/<PotCard /g)||[]).length, 1);
+  assert.equal((home.match(/className="pot-shortcuts"/g)||[]).length, 1);
   assert.doesNotMatch(home, /Movimento do mês/);
   assert.doesNotMatch(home, /Últimas movimentações/);
   assert.match(home, /Próximos pagamentos/);
@@ -51,7 +52,7 @@ test("V5.2: extrato tem filtros, agrupamento diário e detalhes expandidos", () 
 test("V5.2: mudanças são de UI e mantêm os ícones 3D anteriores", () => {
   assert.match(view, /<PotSymbol symbol="market" \/>/);
   assert.match(view, /<PotSymbol symbol=\{id === "patrimonio_manuela" \? "baby" : "pig"\} \/>/);
-  assert.match(view, /className="pot-grid"/);
+  assert.match(view, /className="home-pots manage-pots"/);
   assert.match(css, /\.ledger-v52-amount\.transfer/);
 });
 

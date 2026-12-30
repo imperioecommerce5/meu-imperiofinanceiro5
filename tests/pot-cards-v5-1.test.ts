@@ -1,29 +1,23 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import fs from "node:fs";
-import path from "node:path";
-
-const root = process.cwd();
-const view = fs.readFileSync(path.join(root, "src/components/FinanceCenterView.tsx"), "utf8");
-const refinements = fs.readFileSync(path.join(root, "src/finance/refinements.css"), "utf8");
-const card = view.slice(view.indexOf("function PotCard({"), view.indexOf("function MarketplaceDialog({"));
-
-test("V5.1: os potes mantêm arco circular e ícones 3D", () => {
-  assert.match(card, /pot-ring-continuous/);
-  assert.match(card, /<PotSymbol symbol={potSymbol\(p\)} \/>/);
-  assert.match(refinements, /\.pot-card\.pot-card-refined/);
+const view = fs.readFileSync("src/components/FinanceCenterView.tsx", "utf8");
+const card = view.slice(view.indexOf("function PotCard({"), view.indexOf("function NewPotCard("));
+test("Início e Potes compartilham o mesmo cartão circular com imagem 3D",()=>{
+  assert.equal((view.match(/<PotCard pot=/g)||[]).length,2);
+  assert.match(card,/shortcut-ring/);
+  assert.match(card,/<PotSymbol symbol={potSymbol\(p\)}/);
+  assert.match(view,/className="home-pots manage-pots"/);
 });
-
-test("V5.1: legendas não voltam ao topo e rodapé informa progresso real", () => {
-  assert.doesNotMatch(card, /<header>/);
-  assert.doesNotMatch(card, /Saldo acumulativo/);
-  assert.match(card, /Reserva protegida/);
-  assert.match(card, /Math\.round\(used\).*% utilizado/);
-  assert.match(card, /Limite atingido/);
+test("O progresso e legendas usam os saldos e metas reais em ambas as telas",()=>{
+  assert.match(card,/const target=p.reserve\?goalTarget:balance\+spent/);
+  assert.match(card,/balance\/target\*100/);
+  assert.match(card,/pct===null\?\(p.reserve\?"Reserva":"Sem saldo"\)/);
+  assert.match(card,/Protegido/);
 });
-
-test("V5.1: reservas sem meta não recebem porcentagem inventada", () => {
-  assert.match(card, /goalProgress \?\? 0/);
-  assert.match(card, /goalTarget && goalTarget > 0/);
-  assert.match(card, /p\.reserve \? "protected"/);
+test("Gerenciamento preserva edição, novo pote, ordem e aporte",()=>{
+  assert.match(view,/arrangePots\(pots,homeLayout.pots\)/);
+  assert.match(view,/managed-pot-edit/);
+  assert.equal((view.match(/<NewPotCard disabled=/g)||[]).length,2);
+  assert.match(view,/Aportar do saldo livre/);
 });

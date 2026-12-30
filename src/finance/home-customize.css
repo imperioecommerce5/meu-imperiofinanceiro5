@@ -108,3 +108,20 @@ body .finance-app .finance-calendar-item{border:0;border-top:1px solid var(--bor
  body .finance-app .im-stage .home-customize-toolbar button:enabled:active,body .finance-app .finance-calendar-item:enabled:active{transform:scale(.985)}
 }
 body .finance-app .home-calendar-module .planning-calendar:has([aria-expanded=true]){border-color:color-mix(in srgb,var(--green) 36%,var(--border))}
+
+/* Prominent top-of-home entry point, with consistent compact pots. */
+body .finance-app .im-stage .home-customize-toolbar .home-customize-trigger {
+  min-height:44px;padding:10px 15px;border:1px solid color-mix(in srgb,var(--green) 50%,var(--border));
+  color:var(--green);background:color-mix(in srgb,var(--green) 10%,var(--surface));font-weight:700;
+  display:inline-flex;align-items:center;justify-content:center;
+}
+body .finance-app .manage-pots {border-top:0;padding-top:6px}
+body .finance-app .managed-pot-tile {position:relative}
+body .finance-app .managed-pot-edit {
+  position:absolute;top:0;right:0;z-index:2;display:grid;place-items:center;width:36px;height:36px;
+  border-radius:50%;border:1px solid var(--border);background:var(--surface);color:var(--green);padding:0;
+}
+body .finance-app .managed-pot-edit:hover {border-color:var(--green)}
+@media(max-width:670px){
+  body .finance-app .managed-pot-edit {width:32px;height:32px}
+}

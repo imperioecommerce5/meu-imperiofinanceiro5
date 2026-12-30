@@ -26,5 +26,5 @@ test("V5: navegação e movimentação direta incluídas", () => {
   assert.match(view, /className="finance-v5-entry-tabs"/);
   assert.match(view, /setPotDetail\(p\.id\)/);
   assert.match(view, /Aportar do saldo livre/);
-  assert.match(view, /pot-ring-continuous/);
+  assert.match(view, /shortcut-ring/);
 });

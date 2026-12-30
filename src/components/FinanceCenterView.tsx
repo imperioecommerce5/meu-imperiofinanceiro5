@@ -1041,6 +1041,7 @@ export default function FinanceCenterView({
           {view === "home" && (
             <div className="home-v52">
               <section className="im-stage im-finance" aria-label="Visão geral">
+              <HomeLayoutEditor draft={homeDraft} onBegin={startHomeLayout} onChange={setHomeDraft} onRestore={()=>setHomeDraft(defaultHomeLayout())} onDone={finishHomeLayout} onCancel={()=>{setHomeDraft(null);setLayoutNotice("")}} notice={layoutNotice}/>
               <div className="im-scene">
                 <BalanceWallet hidden={hidden} balance={b.free} income={homeIncome} expense={homeExpense} cash={cash} month={ledgerMonthTitle(thisMonth)}/>
                 <div className="im-lead">
@@ -1058,7 +1059,6 @@ export default function FinanceCenterView({
                   <small>{pending.length} {pending.length===1?"pendente":"pendentes"}{firstAlert?" · "+dueLabel(firstAlert.date,asOf):""}</small>
                 </button>
               </div>
-              <HomeLayoutEditor draft={homeDraft} onBegin={startHomeLayout} onChange={setHomeDraft} onRestore={()=>setHomeDraft(defaultHomeLayout())} onDone={finishHomeLayout} onCancel={()=>{setHomeDraft(null);setLayoutNotice("")}} notice={layoutNotice}/>
               <section className="home-pots" aria-labelledby="pots-heading" data-editing={!!homeDraft}>
                 <div className="pots-heading">
                   <h2 id="pots-heading">Meus potes</h2>
@@ -1067,36 +1067,15 @@ export default function FinanceCenterView({
                   <button type="button" onClick={() => setView("pots")}>Ver todos <ArrowUpRight size={16}/></button></div>
                 </div>
                 <div className="pot-shortcuts">
-                  {displayedHomePots.map(p => {
-                    const amount=b.buckets[p.id]||0;
-                    const target=p.reserve ? f.goals.find(g=>g.pot===p.id)?.target : amount+spentOnPot(p);
-                    const pct=target && target>0 ? Math.round(Math.min(100,Math.max(0,amount/target*100))) : null;
-                    const tone=potTone(!!p.reserve,pct);
-                    const label=pct===null ? (p.reserve?"Reserva":"Sem saldo") : pct+"%";
-                    return <div key={p.id} className="home-pot-tile" data-reorder-group="pots" data-reorder-id={p.id}><button type="button" className="pot-shortcut"
-                      disabled={!!homeDraft} onClick={() => setPotDetail(p.id)}
-                      aria-label={[p.name,label,p.reserve?"reserva protegida":"disponível",cash(amount)].join(", ")}
-                      style={{"--pot-ink":tone} as CSSProperties}>
-                      <span className="pot-stamp" aria-hidden="true">
-                        <svg className="shortcut-ring" viewBox="0 0 120 120" fill="none" strokeWidth="5">
-                          <circle cx="60" cy="60" r="56" stroke="var(--rule)"/>
-                          <circle cx="60" cy="60" r="56" stroke={tone} pathLength="100"
-                            strokeDasharray={String(pct??0)+" 100"} strokeLinecap="round" transform="rotate(-90 60 60)"/>
-                        </svg>
-                        <PotSymbol symbol={potSymbol(p)}/>
-                        <strong>{label}</strong>
-                      </span>
-                      <span className="pot-caption"><span>{p.name}</span>
-                        <AnimatedMoney cents={amount} hidden={hidden} tag="b"/>
-                        <small>{target && target>0 ? "de "+cash(target) : p.reserve ? "Protegido" : "Sem movimentação"}</small>
-                      </span>
-                    </button>{homeDraft&&<ReorderControls group="pots" id={p.id} label={p.name} items={homePotIds} onMove={moveHomePot}/>}</div>;
-                  })}
-                  <button type="button" className="pot-shortcut pot-create" disabled={saving||!!homeDraft}
-                    onClick={() => open({type:"pot"})}>
-                    <span className="pot-stamp"><Plus size={19}/></span>
-                    Novo pote
-                  </button>
+                  {displayedHomePots.map(p => (
+                    <div key={p.id} className="home-pot-tile" data-reorder-group="pots" data-reorder-id={p.id}>
+                      <PotCard pot={p} balance={b.buckets[p.id]||0} spent={spentOnPot(p)} cash={cash} hidden={hidden}
+                        goalTarget={f.goals.find(g=>g.pot===p.id)?.target} disabled={!!homeDraft}
+                        onOpen={()=>setPotDetail(p.id)}/>
+                      {homeDraft&&<ReorderControls group="pots" id={p.id} label={p.name} items={homePotIds} onMove={moveHomePot}/>}
+                    </div>
+                  ))}
+                  <NewPotCard disabled={saving||!!homeDraft} onOpen={()=>open({type:"pot"})}/>
                 </div>
               </section>
             </section>
@@ -1392,12 +1371,6 @@ export default function FinanceCenterView({
             <>
               <div className="toolbar">
                 <button
-                  className="primary"
-                  onClick={() => open({ type: "pot" })}
-                >
-                  <Plus size={17} /> Novo pote
-                </button>
-                <button
                   className="secondary"
                   onClick={() => open({ type: "entry", kind: "transfer" })}
                 >
@@ -1422,21 +1395,18 @@ export default function FinanceCenterView({
                   % demais potes
                 </span>
               </div>
-              <section className="pot-grid">
-                {pots.map((p) => (
-                  <PotCard
-                    key={p.id}
-                    pot={p}
-                    balance={b.buckets[p.id] || 0}
-                    funded={b.funded[p.id] || 0}
-                    spent={spentOnPot(p)}
-                    cash={cash}
-                    hidden={hidden}
-                    goalTarget={f.goals.find((g) => g.pot === p.id)?.target}
-                    onOpen={() => setPotDetail(p.id)}
-                    onEdit={() => open({ type: "pot", existing: p })}
-                  />
-                ))}
+              <section className="home-pots manage-pots" aria-label="Meus potes">
+                <div className="pot-shortcuts">
+                  {arrangePots(pots,homeLayout.pots).map(p=>(
+                    <div className="home-pot-tile managed-pot-tile" key={p.id}>
+                      <PotCard pot={p} balance={b.buckets[p.id]||0} spent={spentOnPot(p)} cash={cash} hidden={hidden}
+                        goalTarget={f.goals.find(g=>g.pot===p.id)?.target} onOpen={()=>setPotDetail(p.id)}/>
+                      <button type="button" className="managed-pot-edit" onClick={()=>open({type:"pot",existing:p})}
+                        aria-label={`Editar ${p.name}`} title={`Editar ${p.name}`}><Pencil size={15}/></button>
+                    </div>
+                  ))}
+                  <NewPotCard disabled={saving} onOpen={()=>open({type:"pot"})}/>
+                </div>
               </section>
               <div className="notice">
                 Valores fixos são atendidos primeiro, na ordem de prioridade. As
@@ -2253,100 +2223,36 @@ function potTone(reserve:boolean, percent:number|null){
   if(percent===null)return "var(--muted)";
   return percent>50?"var(--ring-ok)":percent>=20?"var(--ring-warn)":"var(--ring-low)";
 }
-function PotCard({
-  pot: p,
-  balance,
-  funded: _funded,
-  spent,
-  cash: _cash,
-  hidden,
-  goalTarget,
-  onOpen,
-  onEdit,
-}: {
-  pot: Pot;
-  balance: number;
-  funded: number;
-  spent: number;
-  cash: (v: number) => string;
-  hidden: boolean;
-  goalTarget?: number;
-  onOpen: () => void;
-  onEdit: () => void;
+// Shared card: a single presentation/calculation for Início and Potes.
+function PotCard({pot:p,balance,spent,cash,hidden,goalTarget,disabled=false,onOpen}:{
+  pot:Pot;balance:number;spent:number;cash:(v:number)=>string;hidden:boolean;goalTarget?:number;disabled?:boolean;onOpen:()=>void
 }) {
-  // A porcentagem reflete somente valores reais. Reservas sem meta não
-  // recebem um progresso fictício; despesas usam a proporção disponível.
-  const budget = balance + spent;
-  const used = budget > 0 ? Math.min(100, Math.max(0, (spent / budget) * 100)) : 0;
-  const remaining = budget > 0 ? Math.max(0, Math.min(1, balance / budget)) : 0;
-  const goalProgress =
-    goalTarget && goalTarget > 0
-      ? Math.max(0, Math.min(1, balance / goalTarget))
-      : null;
-  const ringProgress = p.reserve ? (goalProgress ?? 0) : remaining;
-  const circumference = 2 * Math.PI * 56;
-  const noBalance = !p.reserve && balance <= 0;
-  const badgeText = p.reserve
-    ? "Protegido"
-    : noBalance && spent > 0
-      ? "Limite atingido"
-      : noBalance
-        ? "Sem saldo"
-        : `${Math.round(remaining * 100)}% livre`;
-  const footerText = p.reserve
-    ? goalProgress !== null
-      ? `${Math.round(goalProgress * 100)}% da meta`
-      : "Reserva protegida"
-    : budget > 0
-      ? `${Math.round(used)}% utilizado`
-      : "Sem movimentações";
-  const status = p.reserve ? "protected" : noBalance ? "empty" : "available";
-
-  return (
-    <article
-      className={`pot-card pot-card-refined pot-card-${status}`}
-      style={{ "--pot-accent": p.color } as CSSProperties}
-    >
-      <button
-        type="button"
-        className="icon-button pot-edit-button"
-        aria-label={`Editar ${p.name}`}
-        title={`Editar ${p.name}`}
-        onClick={onEdit}
-      >
-        <Pencil size={14} />
-      </button>
-      <button
-        type="button"
-        className="pot-art"
-        onClick={onOpen}
-        aria-label={`Abrir detalhes do pote ${p.name}. ${badgeText}.`}
-      >
-        <svg className="pot-ring pot-ring-continuous" viewBox="0 0 120 120" aria-hidden="true">
-          <circle className="pot-ring-track" cx="60" cy="60" r="56" />
-          <circle
-            className="pot-ring-fill"
-            cx="60"
-            cy="60"
-            r="56"
-            style={{ stroke: potTone(!!p.reserve,budget>0?Math.round(remaining*100):null) }}
-            strokeDasharray={`${ringProgress * circumference} ${circumference}`}
-            transform="rotate(-90 60 60)"
-          />
-        </svg>
-        <PotSymbol symbol={potSymbol(p)} />
-      </button>
-      <span className={`pot-percentage pot-status-${status}`}>
-        {badgeText}
-      </span>
-      <h3 title={p.name}>{p.name}</h3>
-      <AnimatedMoney cents={balance} hidden={hidden} tag="strong" />
-      <small>{p.reserve ? "Valor reservado" : "Disponível no pote"}</small>
-      <footer aria-label={footerText}>
-        <span className="pot-footer-label">{footerText}</span>
-      </footer>
-    </article>
-  );
+  const target=p.reserve?goalTarget:balance+spent;
+  const pct=target && target>0 ? Math.round(Math.min(100,Math.max(0,balance/target*100))) : null;
+  const tone=potTone(!!p.reserve,pct);
+  const label=pct===null?(p.reserve?"Reserva":"Sem saldo"):pct+"%";
+  return <button type="button" className="pot-shortcut" disabled={disabled} onClick={onOpen}
+    aria-label={[p.name,label,p.reserve?"reserva protegida":"disponível",cash(balance)].join(", ")}
+    style={{"--pot-ink":tone} as CSSProperties}>
+    <span className="pot-stamp" aria-hidden="true">
+      <svg className="shortcut-ring" viewBox="0 0 120 120" fill="none" strokeWidth="5">
+        <circle cx="60" cy="60" r="56" stroke="var(--rule)"/>
+        <circle cx="60" cy="60" r="56" stroke={tone} pathLength="100"
+          strokeDasharray={String(pct??0)+" 100"} strokeLinecap="round" transform="rotate(-90 60 60)"/>
+      </svg>
+      <PotSymbol symbol={potSymbol(p)}/>
+      <strong>{label}</strong>
+    </span>
+    <span className="pot-caption"><span>{p.name}</span>
+      <AnimatedMoney cents={balance} hidden={hidden} tag="b"/>
+      <small>{target && target>0?"de "+cash(target):p.reserve?"Protegido":"Sem movimentação"}</small>
+    </span>
+  </button>;
+}
+function NewPotCard({disabled,onOpen}:{disabled:boolean;onOpen:()=>void}) {
+  return <button type="button" className="pot-shortcut pot-create" disabled={disabled} onClick={onOpen}>
+    <span className="pot-stamp"><Plus size={19}/></span>Novo pote
+  </button>;
 }
 function MarketplaceDialog({
   f,
