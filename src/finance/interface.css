@@ -276,3 +276,5 @@
 @media(prefers-reduced-motion:reduce){
  .login-page *,.loading *,.loading::before,.finance-app[data-saving=true] .topbar:after{animation:none!important;transition:none!important}
 }
+
+.loading.dark[data-appearance="original-dark"],.login-page{--bg:#101619;--surface:#182126;--text:#edf3f0;--muted:#9baba6;--border:#2d3a3e;--green:#7fb59b;--soft:#202d31}

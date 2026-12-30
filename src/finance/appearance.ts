@@ -16,7 +16,7 @@ export function readAppearance(store:PreferenceStore,actor:string):AppearanceId 
   const chosen=getAppearance(store.getItem(appearanceKey(actor)))?.id;
   if(chosen)return chosen;
   const legacy=store.getItem('imperio_visual');
-  return legacy==='light'?'original-light':legacy==='dark'?'original-dark':'imperial';
+  return legacy==='light'?'original-light':'original-dark';
 }
 export function saveAppearance(store:PreferenceStore,actor:string,id:AppearanceId){
   const theme=getAppearance(id);if(!theme)return;
@@ -26,5 +26,5 @@ export function saveAppearance(store:PreferenceStore,actor:string,id:AppearanceI
 export function alternateAppearance(store:PreferenceStore,actor:string,id:AppearanceId):AppearanceId {
   const current=getAppearance(id)??appearances[0];
   const target=getAppearance(store.getItem(`${appearanceKey(actor)}_${current.dark?'light':'dark'}`));
-  return target&&target.dark!==current.dark?target.id:current.dark?(current.id==='original-dark'?'original-light':'pearl'):'imperial';
+  return target&&target.dark!==current.dark?target.id:current.dark?(current.id==='original-dark'?'original-light':'pearl'):current.id==='original-light'?'original-dark':'imperial';
 }

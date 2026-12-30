@@ -641,7 +641,7 @@ test("IMP-Finance: filtros avançados ficam recolhidos e não escondem as movime
     const doc=dom.window.document;
     assert.ok(doc.querySelector(".im-finance .im-stats"));
     assert.match(doc.querySelector(".im-finance .im-stats")!.textContent || "",/Entradas do mês.*Saídas do mês/);
-    assert.equal(doc.querySelector(".finance-app")?.getAttribute("data-appearance"),"imperial");
+    assert.equal(doc.querySelector(".finance-app")?.getAttribute("data-appearance"),"original-dark");
     click(dom,"Extrato");await sleep();
     const filters=doc.querySelector<HTMLElement>("#imp-ledger-filter-fields")!;
     const toggle=doc.querySelector<HTMLButtonElement>(".imp-filter-toggle")!;

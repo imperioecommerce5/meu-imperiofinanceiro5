@@ -588,6 +588,15 @@ export default function FinanceCenterView({
     );
   const unallocated = Math.max(0, b.buckets.free || 0);
   const pots = f.pots.filter((p) => p.active);
+  const currentSpent = new Map<string,number>();
+  const cutoff=today();
+  for (const e of f.entries) {
+    if (!e.deleted && e.kind==="expense" && e.status==="paid" && e.pot &&
+        e.date.slice(0,7)===cutoff.slice(0,7) && e.date<=cutoff) {
+      currentSpent.set(e.pot,(currentSpent.get(e.pot)??0)+e.cents);
+    }
+  }
+  const spentOnPot = (p:Pot) => p.rollover ? b.spent[p.id]||0 : currentSpent.get(p.id)||0;
   const potName = (id: string) =>
     id === "free"
       ? "Sem distribuição"
@@ -876,7 +885,7 @@ export default function FinanceCenterView({
         </div>
       </aside>
       <div className="im-slot"><div className="im-fixed"><div className="im-nav">
-   <div className="im-logo"><svg width="38" height="25" viewBox="0 0 40 24" fill="currentColor" aria-hidden="true"><path d="M0 23 10 1h8L8 23zm11 0 10-22h8L19 23zm11 0L32 1h8L30 23z"/></svg><b>IMP</b> Finance</div>
+   <div className="im-logo"><svg  viewBox="0 0 38 51" fill="currentColor" aria-hidden="true"><path d="M4 6 13.5 11 19 2 25 11 34 6 30 18Q19 14 8 18Z"/><circle cx="19" cy="33" r="14" fill="none" stroke="currentColor" strokeWidth="3.7"/><path stroke="currentColor" strokeWidth="3.4" fill="none" d="M19 23V26M19 40V43M23 29.5C23 25 15 25 15 29.5S23 31.7 23 36.3 15 41 15 36.4"/></svg><b>IMP</b> Finance</div>
    <nav className="im-links" aria-label="Seções principais"><button type="button" onClick={()=>{setMenuOpen(false);setView("home")}} aria-current={view==="home"?"page":undefined}>Início</button><button type="button" onClick={()=>{setMenuOpen(false);setView("ledger")}} aria-current={view==="ledger"?"page":undefined}>Extrato</button><button type="button" onClick={()=>{setMenuOpen(false);setView("pots")}} aria-current={view==="pots"?"page":undefined}>Potes</button><button type="button" onClick={()=>{setMenuOpen(false);setView("bills")}} aria-current={view==="bills"?"page":undefined}>Contas</button><button type="button" onClick={()=>{setMenuOpen(false);setView("goals")}} aria-current={view==="goals"?"page":undefined}>Metas</button></nav>
    <div className="im-tools"><button type="button" onClick={()=>{setGlobalOpen(true)}} aria-label="Buscar" title="Buscar"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M18 10.4a7.4 7.4 0 1 1-14.8 0 7.4 7.4 0 1 1 14.8 0M16 16l5 5"/></svg></button><button type="button" onClick={()=>{setNotice("");setBillDialog("alerts")}} aria-label="Avisos" title="Avisos" data-notice={plan.alerts.length>0}><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M5 16l1-8a6 6 0 0 1 12 0l1 8 2 2H3l2-2M10 20a2.1 2 0 0 0 4 0"/></svg></button><button type="button" onClick={()=>{setHidden(!hidden)}} aria-label={hidden?"Mostrar valores":"Ocultar valores"} aria-pressed={hidden}><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M2 12Q12-3 22 12 12 27 2 12ZM15.3 12a3.3 3.3 0 1 1-6.6 0 3.3 3.3 0 1 1 6.6 0"/></svg></button><button type="button" onClick={()=>{toggleTheme()}} aria-label="Alternar tema" title="Alternar tema"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg></button>
     <details className="im-menu" onKeyDown={e=>{if(e.key==="Escape"){e.currentTarget.open=false;e.currentTarget.querySelector("summary")?.focus()}}} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))e.currentTarget.open=false}}><summary aria-label="Menu"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M1 9h22M1 15h22"/></svg></summary>
@@ -1043,21 +1052,36 @@ export default function FinanceCenterView({
               <section className="home-pots" aria-labelledby="pots-heading">
                 <div className="pots-heading">
                   <h2 id="pots-heading">Meus potes</h2>
-                  <button type="button" onClick={() => setView("pots")}>Ver todos <ArrowUpRight size={16}/></button>
+                  <div style={{display:"flex",gap:12}}>
+                  <button type="button" onClick={()=>{setView("settings");requestAnimationFrame(()=>document.getElementById("appearance-title")?.scrollIntoView({block:"center"}))}}>Temas</button>
+                  <button type="button" onClick={() => setView("pots")}>Ver todos <ArrowUpRight size={16}/></button></div>
                 </div>
                 <div className="pot-shortcuts">
-                  {pots.map(p => (
-                    <button key={p.id} type="button" className="pot-shortcut"
+                  {pots.map(p => {
+                    const amount=b.buckets[p.id]||0;
+                    const target=p.reserve ? f.goals.find(g=>g.pot===p.id)?.target : amount+spentOnPot(p);
+                    const pct=target && target>0 ? Math.round(Math.min(100,Math.max(0,amount/target*100))) : null;
+                    const tone=potTone(!!p.reserve,pct);
+                    const label=pct===null ? (p.reserve?"Reserva":"Sem saldo") : pct+"%";
+                    return <button key={p.id} type="button" className="pot-shortcut"
                       onClick={() => setPotDetail(p.id)}
-                      aria-label={p.name + (p.reserve ? ", reserva protegida" : "") + ", " + cash(b.buckets[p.id] || 0)}
-                      style={{"--pot-ink":p.color} as CSSProperties}>
-                      <span className="pot-stamp" aria-hidden="true"><PotSymbol symbol={potSymbol(p)}/></span>
-                      <span className="pot-caption">
-                        <span>{p.name}</span>
-                        <AnimatedMoney cents={b.buckets[p.id] || 0} hidden={hidden} tag="b"/>
+                      aria-label={[p.name,label,p.reserve?"reserva protegida":"disponível",cash(amount)].join(", ")}
+                      style={{"--pot-ink":tone} as CSSProperties}>
+                      <span className="pot-stamp" aria-hidden="true">
+                        <svg className="shortcut-ring" viewBox="0 0 120 120" fill="none" strokeWidth="5">
+                          <circle cx="60" cy="60" r="56" stroke="var(--rule)"/>
+                          <circle cx="60" cy="60" r="56" stroke={tone} pathLength="100"
+                            strokeDasharray={String(pct??0)+" 100"} strokeLinecap="round" transform="rotate(-90 60 60)"/>
+                        </svg>
+                        <PotSymbol symbol={potSymbol(p)}/>
+                        <strong>{label}</strong>
                       </span>
-                    </button>
-                  ))}
+                      <span className="pot-caption"><span>{p.name}</span>
+                        <AnimatedMoney cents={amount} hidden={hidden} tag="b"/>
+                        <small>{target && target>0 ? "de "+cash(target) : p.reserve ? "Protegido" : "Sem movimentação"}</small>
+                      </span>
+                    </button>;
+                  })}
                   <button type="button" className="pot-shortcut pot-create" disabled={saving}
                     onClick={() => open({type:"pot"})}>
                     <span className="pot-stamp"><Plus size={19}/></span>
@@ -1384,21 +1408,7 @@ export default function FinanceCenterView({
                     pot={p}
                     balance={b.buckets[p.id] || 0}
                     funded={b.funded[p.id] || 0}
-                    spent={
-                      p.rollover
-                        ? b.spent[p.id] || 0
-                        : f.entries
-                            .filter(
-                              (e) =>
-                                !e.deleted &&
-                                e.kind === "expense" &&
-                                e.status === "paid" &&
-                                e.pot === p.id &&
-                                e.date.slice(0, 7) === today().slice(0, 7) &&
-                                e.date <= today(),
-                            )
-                            .reduce((s, e) => s + e.cents, 0)
-                    }
+                    spent={spentOnPot(p)}
                     cash={cash}
                     hidden={hidden}
                     goalTarget={f.goals.find((g) => g.pot === p.id)?.target}
@@ -2217,6 +2227,11 @@ export default function FinanceCenterView({
     </div>
   );
 }
+function potTone(reserve:boolean, percent:number|null){
+  if(reserve)return "var(--green)";
+  if(percent===null)return "var(--muted)";
+  return percent>50?"var(--ring-ok)":percent>=20?"var(--ring-warn)":"var(--ring-low)";
+}
 function PotCard({
   pot: p,
   balance,
@@ -2293,7 +2308,7 @@ function PotCard({
             cx="60"
             cy="60"
             r="56"
-            style={{ stroke: p.color }}
+            style={{ stroke: potTone(!!p.reserve,budget>0?Math.round(remaining*100):null) }}
             strokeDasharray={`${ringProgress * circumference} ${circumference}`}
             transform="rotate(-90 60 60)"
           />
@@ -4233,8 +4248,7 @@ function BalanceWallet({balance,income,expense,cash,month,hidden}:{
         <span className="im-fold" aria-hidden="true">
           <span className="im-stitch"/>
           <span className="im-wallet-sign">
-            <svg viewBox="0 0 40 24" fill="currentColor"><path d="M0 23 10 1h8L8 23zm11 0 10-22h8L19 23zm11 0L32 1h8L30 23z"/></svg>
-            <b>IMP</b> Finance
+            <svg style={{width:"14cqi",height:"auto"}} viewBox="0 0 76 36" fill="currentColor" aria-hidden="true"><path d="M0 5 10 9V36H0Z M13 36V0L31 14.7 48 0V36H39V19.5L31 27 22 19V36Z"/><path fillRule="evenodd" d="M51 36V6H72L76 10V22L72 26H60V36ZM60 13V19H68V13Z"/></svg> Finance
           </span>
           <span className="im-buckle"><span/></span>
         </span>
