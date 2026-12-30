@@ -1,3 +1,4 @@
+import { Engraving, FinanceBrand } from "../finance/Identity";
 import { appearances, getAppearance, readAppearance, saveAppearance, alternateAppearance, type AppearanceId } from "../finance/appearance";
 import "../finance/appearance.css";
 import { ProductionPanel } from "../finance/ProductionPanel";
@@ -328,6 +329,10 @@ export default function FinanceCenterView({
     setAppearance(id);
   }
   const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(()=>{
+    setMenuOpen(false);
+    if(window.scrollY) window.scrollTo({top:0,behavior:"instant"});
+  },[view]);
   const [globalOpen, setGlobalOpen] = useState(false);
   const [globalQuery, setGlobalQuery] = useState("");
   const movementDraftKey = `imp-finance-draft:${demo?"demo":"personal"}:${actor}`;
@@ -568,13 +573,12 @@ export default function FinanceCenterView({
   },[f,globalTerm]);
   if (!f || !b || !plan)
     return (
-      <main className="loading" aria-busy={!error} aria-live="polite">
-        <Crown className="loading-crown" size={38} strokeWidth={1.3} />
-        <span className="wordmark">
-          IMP<span>-FINANCE</span>
-        </span>
+      <main className={`loading ${dark ? "dark" : ""}`} data-appearance={appearance} aria-busy={!error} aria-live="polite">
+        <FinanceBrand />
         <p>{error || "Carregando seu planejamento…"}</p>
-        {!error && <div className="imp-skeleton" aria-hidden="true"><i/><i/><i/><i/><i/></div>}
+        {!error && <div className="imp-skeleton" aria-hidden="true">
+          <i/><i/><i/><i/><i/><i/>
+        </div>}
         {error && (
           <button onClick={retry}>
             Tentar novamente
@@ -591,6 +595,9 @@ export default function FinanceCenterView({
         ? "Mercado Livre"
         : f.pots.find((p) => p.id === id)?.name || "Categoria anterior";
   const pending = plan.pending;
+  // Alerts are drawn from the same ordered bills. Highlight the relevant row in place.
+  const reminderId = notice && notice === alertKey && !modal && !billDialog &&
+    !potDetail && !patrimonyDetail && !toast ? firstAlert?.id : undefined;
   // Resumo de mês usado em Ajustes e na exportação: mantido após a limpeza da Home V5.2.
   const currentEntries = view === "settings" ? f.entries.filter(
     (e) => !e.deleted && e.date.slice(0, 7) === month,
@@ -828,12 +835,10 @@ export default function FinanceCenterView({
     );
   }
   return (
-    <div className={`finance-app ${dark ? "dark" : ""}`} data-appearance={appearance}>
+    <div className={`finance-app ${dark ? "dark" : ""}`} data-appearance={appearance} data-saving={saving}>
       <aside className="sidebar">
-        <span className="wordmark">
-          IMP<span>-FINANCE</span>
-        </span>
-        <p className="sidebar-caption">PLANEJAMENTO DA FAMÍLIA</p>
+        <FinanceBrand />
+        <p className="sidebar-caption">Planejamento familiar</p>
         <nav>
           {navViews.map((v) => {
             const Icon = icons[v];
@@ -870,14 +875,23 @@ export default function FinanceCenterView({
           </button>
         </div>
       </aside>
+      <div className="im-slot"><div className="im-fixed"><div className="im-nav">
+   <div className="im-logo"><svg width="38" height="25" viewBox="0 0 40 24" fill="currentColor" aria-hidden="true"><path d="M0 23 10 1h8L8 23zm11 0 10-22h8L19 23zm11 0L32 1h8L30 23z"/></svg><b>IMP</b> Finance</div>
+   <nav className="im-links" aria-label="Seções principais"><button type="button" onClick={()=>{setMenuOpen(false);setView("home")}} aria-current={view==="home"?"page":undefined}>Início</button><button type="button" onClick={()=>{setMenuOpen(false);setView("ledger")}} aria-current={view==="ledger"?"page":undefined}>Extrato</button><button type="button" onClick={()=>{setMenuOpen(false);setView("pots")}} aria-current={view==="pots"?"page":undefined}>Potes</button><button type="button" onClick={()=>{setMenuOpen(false);setView("bills")}} aria-current={view==="bills"?"page":undefined}>Contas</button><button type="button" onClick={()=>{setMenuOpen(false);setView("goals")}} aria-current={view==="goals"?"page":undefined}>Metas</button></nav>
+   <div className="im-tools"><button type="button" onClick={()=>{setGlobalOpen(true)}} aria-label="Buscar" title="Buscar"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M18 10.4a7.4 7.4 0 1 1-14.8 0 7.4 7.4 0 1 1 14.8 0M16 16l5 5"/></svg></button><button type="button" onClick={()=>{setNotice("");setBillDialog("alerts")}} aria-label="Avisos" title="Avisos" data-notice={plan.alerts.length>0}><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M5 16l1-8a6 6 0 0 1 12 0l1 8 2 2H3l2-2M10 20a2.1 2 0 0 0 4 0"/></svg></button><button type="button" onClick={()=>{setHidden(!hidden)}} aria-label={hidden?"Mostrar valores":"Ocultar valores"} aria-pressed={hidden}><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M2 12Q12-3 22 12 12 27 2 12ZM15.3 12a3.3 3.3 0 1 1-6.6 0 3.3 3.3 0 1 1 6.6 0"/></svg></button><button type="button" onClick={()=>{toggleTheme()}} aria-label="Alternar tema" title="Alternar tema"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg></button>
+    <details className="im-menu" onKeyDown={e=>{if(e.key==="Escape"){e.currentTarget.open=false;e.currentTarget.querySelector("summary")?.focus()}}} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))e.currentTarget.open=false}}><summary aria-label="Menu"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M1 9h22M1 15h22"/></svg></summary>
+      <div onClick={e=>{if((e.target as HTMLElement).closest("button"))e.currentTarget.closest("details")?.removeAttribute("open")}}><button type="button" onClick={()=>{setMenuOpen(false);setView("home")}} aria-current={view==="home"?"page":undefined}>Início</button><button type="button" onClick={()=>{setMenuOpen(false);setView("ledger")}} aria-current={view==="ledger"?"page":undefined}>Extrato</button><button type="button" onClick={()=>{setMenuOpen(false);setView("pots")}} aria-current={view==="pots"?"page":undefined}>Potes</button><button type="button" onClick={()=>{setMenuOpen(false);setView("bills")}} aria-current={view==="bills"?"page":undefined}>Contas</button><button type="button" onClick={()=>{setMenuOpen(false);setView("goals")}} aria-current={view==="goals"?"page":undefined}>Metas</button><button type="button" onClick={()=>{setMenuOpen(false);setView("profile")}} aria-current={view==="profile"?"page":undefined}>Meu perfil</button><button type="button" onClick={()=>{setMenuOpen(false);setView("production")}} aria-current={view==="production"?"page":undefined}>Capturas</button><button type="button" onClick={()=>{setMenuOpen(false);setView("settings")}} aria-current={view==="settings"?"page":undefined}>Configurações</button><button type="button" onClick={()=>{void onLogout()}}>Sair</button></div>
+    </details>
+   </div>
+  </div></div></div>
       <div className="main-shell">
         <header className="topbar">
-          <div className="mobile-brand">{demo ? <span className="demo-brand">Demonstração</span> : "IMP-FINANCE"}</div>
+          <div className="mobile-brand"><FinanceBrand /></div>
           <span className="breadcrumb">
             IMP-Finance <span>/</span> {labels[view]}
           </span>
           <div className="top-actions">
-            <button type="button" className="icon-button imp-search-trigger" onClick={()=>{setMenuOpen(false);setGlobalOpen(true)}} aria-label="Busca global" title="Buscar no IMP-Finance (Ctrl/⌘ K)"><Search size={18}/></button>
+            <button type="button" className="icon-button imp-search-trigger" onClick={()=>{setMenuOpen(false);setGlobalOpen(true)}} aria-label="Busca global" title="Buscar no IMP-Finance (Ctrl/⌘ K)"><Search size={18}/><span>Buscar</span><kbd>{/Mac|iPhone|iPad/.test(window.navigator.platform) ? "⌘" : "Ctrl"} K</kbd></button>
             <button className="icon-button planning-bell" aria-label={`Avisos de contas (${plan.alerts.length})`}
               onClick={() => { setNotice(""); setLocalError(""); setMenuOpen(false); setBillDialog("alerts"); }}>
               <Bell size={18}/>{!!plan.alerts.length && <i aria-hidden="true"/>}
@@ -913,11 +927,10 @@ export default function FinanceCenterView({
             </button>
           </div>
         </header>
-        <span role="status" className="imp-sync-mobile">{saving ? "Sincronizando…" : status === "Demonstração local" ? "Demonstração local" : status === "Salvo" ? "Sincronizado" : status}{!demo && lastSync && <span> · {new Date(lastSync).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}</span>}</span>
-        <main className="content view-transition" key={view}>
+        <span role="status" className="imp-sync-mobile" data-ok={!saving && (status==="Salvo" || status==="Demonstração local")}>{saving ? "Sincronizando…" : status === "Demonstração local" ? "Demonstração local" : status === "Salvo" ? "Sincronizado" : status}{!demo && lastSync && <span> · {new Date(lastSync).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}</span>}</span>
+        <main className="content view-transition" key={view} data-view={view}>
           <div className={`page-heading${view === "home" ? " home-v52-heading imp-home-heading" : view === "ledger" ? " ledger-v52-heading imp-ledger-heading" : ""}`}>
             <div>
-              {view !== "home" && view !== "ledger" && <p className="eyebrow">IMP-FINANCE</p>}
               <div className="finance-v53-page-title">
                 {(view === "bills" || view === "goals" || view === "profile") && (
                   <span className="finance-v53-page-icon" aria-hidden="true">
@@ -928,20 +941,20 @@ export default function FinanceCenterView({
               </div>
               <p className={view === "home" ? "imp-home-subtitle" : view === "ledger" ? "imp-ledger-subtitle" : undefined}>
                 {view === "home"
-                  ? `Olá, ${actorName(actor)}. Seu dinheiro, com clareza.`
+                  ? new Intl.DateTimeFormat("pt-BR",{month:"long",year:"numeric",timeZone:"UTC"}).format(new Date(asOf))
                   : view === "pots"
-                    ? "Cada entrada segue suas prioridades."
+                    ? "Distribuição de aportes e saldos por categoria."
                     : view === "bills"
-                      ? "Contas organizadas, pagamentos confirmados por você."
+                      ? "Vencimentos, pagamentos e recorrências."
                       : view === "goals"
-                        ? "Transforme contribuições em conquistas."
+                        ? "Progresso e contribuições por objetivo."
                         : view === "ledger"
                           ? "Acompanhe suas movimentações."
                           : view === "profile"
-                            ? "Acompanhe a evolução e os pontos que merecem atenção."
+                            ? "Evolução do patrimônio e saúde financeira."
                             : view === "production"
-                              ? "Gerencie suas atividades, produtividade e ganhos."
-                              : "Seu planejamento funciona do seu jeito."}
+                              ? "Atividades, tempo e ganhos."
+                              : "Perfil, aparência e regras de distribuição."}
               </p>
             </div>
             {view !== "profile" && view !== "production" && (
@@ -1009,50 +1022,32 @@ export default function FinanceCenterView({
           )}
           {view === "home" && (
             <div className="home-v52">
-              <section className="home-v52-balances imp-home-balances" aria-label="Resumo de saldos">
-                <div className="home-v52-balance available">
-                  <div className="home-v52-balance-title">
-                    <span>Saldo em conta</span><Wallet size={20} aria-hidden="true" />
-                  </div>
-                  <AnimatedMoney cents={b.free} hidden={hidden} tag="strong" />
-                  <small>Disponível para gastar, sem reservas</small>
-                  <div className="imp-month-flow" aria-label="Movimentações confirmadas do mês">
-                    <div><span><ArrowDownLeft size={14}/> Entradas do mês</span><strong>{cash(homeIncome)}</strong></div>
-                    <div><span><ArrowUpRight size={14}/> Saídas do mês</span><strong>{cash(homeExpense)}</strong></div>
+              <section className="im-stage im-finance" aria-label="Visão geral">
+              <div className="im-scene">
+                <BalanceWallet hidden={hidden} balance={b.free} income={homeIncome} expense={homeExpense} cash={cash} month={ledgerMonthTitle(thisMonth)}/>
+                <div className="im-lead">
+                  <div className="im-date">Saldo em conta</div>
+                  <h1 className="im-cash" style={{"--money-chars":Math.max(11,cash(b.free).length)} as React.CSSProperties}><AnimatedMoney cents={b.free} hidden={hidden} tag="strong"/></h1>
+                  <p>Disponível para gastar</p>
+                  <div className="im-cta">
+                    <button disabled={saving||!f.configured} onClick={()=>open({type:"entry",kind:"expense"})}>Registrar gasto<i/></button>
+                    <button disabled={saving||!f.configured} onClick={()=>open({type:"entry",kind:"income",incomeMode:"distributed"})}>Registrar aporte</button>
                   </div>
                 </div>
-                <button type="button" className="home-v52-balance account imp-payable-summary" onClick={()=>setView("bills")} aria-label="Ver contas a pagar">
-                  <span className="imp-payable-icon"><CalendarDays size={19}/></span>
-                  <span className="imp-payable-copy"><span>Contas a pagar</span><small>{pending.length} {pending.length === 1 ? "pendente" : "pendentes"}{plan.overdue ? " · há vencidas" : ""}</small></span>
+                <button className="im-aside" onClick={()=>setView("bills")}>
+                  <span>Contas a pagar</span>
                   <AnimatedMoney cents={pending.reduce((sum,e)=>sum+e.cents,0)} hidden={hidden} tag="strong" />
-                  <ChevronRight size={15}/>
+                  <small>{pending.length} {pending.length===1?"pendente":"pendentes"}{firstAlert?" · "+dueLabel(firstAlert.date,asOf):""}</small>
                 </button>
-              </section>
-              <section className="home-v52-patrimonies" aria-label="Patrimônios protegidos">
-                <div className="home-v52-section-heading">
-                  <h2>Nosso patrimônio</h2>
-                  <span className="home-v52-protected-label"><ShieldCheck size={14} /> Reservas protegidas</span>
-                </div>
-                <div className="home-v52-patrimony-grid">
-                  {(["nosso_patrimonio", "patrimonio_manuela"] as const).map((id) => (
-                    <button
-                      type="button" className="home-v52-patrimony-card" key={id}
-                      aria-label={`Ver detalhes de ${id === "nosso_patrimonio" ? "Nosso Patrimônio" : "Patrimônio Manuela"}`}
-                      onClick={() => setPatrimonyDetail(id)}
-                    >
-                      <span className="home-v52-patrimony-top">
-                        <span className="home-v52-patrimony-icon"><PotSymbol symbol={id === "patrimonio_manuela" ? "baby" : "pig"} /></span>
-                        <ChevronRight size={15} aria-hidden="true" />
-                      </span>
-                      <span className="home-v52-patrimony-name">
-                        {id === "nosso_patrimonio" ? "Patrimônio familiar" : "Patrimônio Manuela"}
-                      </span>
-                      <AnimatedMoney cents={Math.max(0, b.buckets[id] || 0)} hidden={hidden} tag="strong" />
-                    </button>
-                  ))}
-                </div>
-              </section>
-              {plan.margin < 0 && pending.length > 0 && (
+              </div>
+              <div className="im-stats">
+                <button onClick={()=>setView("ledger")}><AnimatedMoney cents={homeIncome} hidden={hidden} tag="b"/><span>Entradas do mês</span></button>
+                <button onClick={()=>setView("ledger")}><AnimatedMoney cents={homeExpense} hidden={hidden} tag="b"/><span>Saídas do mês</span></button>
+                {(["nosso_patrimonio","patrimonio_manuela"] as const).map(id=>
+                 <button key={id} data-patrimony={id} onClick={()=>setPatrimonyDetail(id)}><AnimatedMoney cents={Math.max(0,b.buckets[id]||0)} hidden={hidden} tag="b"/><span className="im-patrimony"><span aria-hidden="true"><PotSymbol symbol={id === "patrimonio_manuela" ? "baby" : "pig"} /></span>{id==="nosso_patrimonio"?"Patrimônio familiar":"Patrimônio Manuela"}</span></button>)}
+              </div>
+            </section>
+            {plan.margin < 0 && pending.length > 0 && (
                 <div className="notice danger">
                   Atenção: o saldo fora das reservas pode não cobrir todas as contas.
                   Revise os compromissos antes de gastar.
@@ -1075,18 +1070,24 @@ export default function FinanceCenterView({
                 </div>
                 <div className="home-v52-payment-list">
                   {pending.slice(0, 3).map((e) => (
-                    <div className="home-v52-payment" key={e.id}>
+                    <div className="home-v52-payment" key={e.id} data-reminder={reminderId === e.id}>
                       <span className="home-v52-payment-date"><b>{e.date.slice(8)}</b><small>{e.date.slice(5, 7)}</small></span>
                       <span className="home-v52-payment-copy">
                         <strong>{e.description}</strong>
                         <small className={e.date < today() ? "overdue" : ""}>
-                          {e.date < today() ? "Vencida" : e.date === today() ? "Vence hoje" : displayDate(e.date)}
+                          {reminderId === e.id ? dueLabel(e.date, asOf) : e.date < today() ? "Vencida" : e.date === today() ? "Vence hoje" : displayDate(e.date)}
                         </small>
                       </span>
                       <span className="home-v52-payment-value">{cash(e.cents)}</span>
-                      <button type="button" className="home-v52-pay-action" disabled={saving}
+                      {reminderId === e.id ? (
+                        <aside className="bill-reminder" aria-label="Lembrete de vencimento">
+                          <span className="sr-only" role="status">{e.description} · {dueLabel(e.date, asOf)} · {cash(e.cents)}</span>
+                          <button type="button" className="text-button" disabled={saving} onClick={() => pay(e)}>Ver conta</button>
+                          <button type="button" className="icon-button" aria-label="Dispensar lembrete" onClick={() => setNotice("")}><X size={16}/></button>
+                        </aside>
+                      ) : <button type="button" className="home-v52-pay-action" disabled={saving}
                         aria-label={`Marcar ${e.description} como pago`} title="Marcar como pago"
-                        onClick={() => pay(e)}><Check size={17}/></button>
+                        onClick={() => pay(e)}><Check size={17}/></button>}
                     </div>
                   ))}
                   {!pending.length && (
@@ -1943,13 +1944,6 @@ export default function FinanceCenterView({
         </nav>
         {menuOpen && <div id="finance-more-menu" className="finance-v5-menu" role="menu" aria-label="Outras seções">{(["pots","profile","production","goals","settings"] as View[]).map(v=>{const Icon=icons[v];return <button role="menuitem" key={v} onClick={()=>{setView(v);setMenuOpen(false);}}><Icon size={19}/>{v === "settings" ? "Ajustes" : v === "profile" ? "Meu Perfil" : labels[v]}</button>})}</div>}
       </div>
-      {view === "home" && !!notice && notice === alertKey && firstAlert && !modal && !billDialog && !potDetail && !patrimonyDetail && !toast && (
-        <aside className="planning-popup" aria-label="Lembrete de vencimento">
-          <div role="status"><strong>{firstAlert.description}</strong><small>{dueLabel(firstAlert.date, asOf)} · {cash(firstAlert.cents)}</small></div>
-          <button type="button" className="text-button" onClick={() => pay(firstAlert)}>Ver conta</button>
-          <button type="button" className="icon-button" aria-label="Dispensar lembrete" onClick={() => setNotice("")}><X size={16}/></button>
-        </aside>
-      )}
       {globalOpen && <ModalShell title="Buscar no IMP-Finance" onClose={()=>setGlobalOpen(false)}>
         <div className="imp-global-search">
           <label className="search"><Search size={18}/><input data-initial-focus autoFocus aria-label="Pesquisar em todo o financeiro" placeholder="Movimentação, pote, meta ou seção…" value={globalQuery} onKeyDown={e=>{if(e.key==="Enter")setGlobalTerm(globalQuery)}} onChange={e=>setGlobalQuery(e.target.value)}/></label>
@@ -4156,5 +4150,50 @@ function ResetDialog({
         </footer>
       </form>
     </ModalShell>
+  );
+}
+
+function BalanceWallet({balance,income,expense,cash,month,hidden}:{
+  balance:number; income:number; expense:number; cash:(amount:number)=>string; month:string; hidden:boolean;
+}){
+  const [opened,setOpened] = useState(false);
+  const prior = useRef(balance);
+  const [direction,setDirection] = useState<"in"|"out"|"">("");
+  useEffect(()=>{
+    const before = prior.current;
+    prior.current = balance;
+    if(hidden||balance===before){setDirection("");return}
+    setDirection(balance>before?"in":"out");
+    const end=window.setTimeout(()=>setDirection(""),830);
+    return ()=>window.clearTimeout(end);
+  },[balance,hidden]);
+  const notes = hidden?2:balance<=0?0:1+Number(balance>=Math.max(1,expense))+Number(balance>=Math.max(1,income/2));
+  return (
+    <button type="button" className="im-art im-wallet" aria-expanded={opened} data-cashflow={direction}
+        aria-label={opened?"Fechar resumo da carteira":"Abrir carteira e ver resultado do mês"} onClick={()=>setOpened(v=>!v)}>
+      <span className="im-leather">
+        <span className="im-wallet-base" aria-hidden="true"/>
+        <span className="im-bills" aria-hidden="true">
+          {Array.from({length:notes},(_,i)=><span className="im-note" key={i}>
+            <span className="im-watermark">R$</span><span className="im-paper-mark">IMP</span>
+          </span>)}
+        </span>
+        <span className="im-slip" aria-hidden={!opened}>
+          <span>Resultado de {month}</span>
+          <b>{cash(income-expense)}</b>
+          <span className="im-detail">Entradas <em>{cash(income)}</em></span>
+          <span className="im-detail">Saídas <em>{cash(expense)}</em></span>
+        </span>
+        <span className="im-fold" aria-hidden="true">
+          <span className="im-stitch"/>
+          <span className="im-wallet-sign">
+            <svg viewBox="0 0 40 24" fill="currentColor"><path d="M0 23 10 1h8L8 23zm11 0 10-22h8L19 23zm11 0L32 1h8L30 23z"/></svg>
+            <b>IMP</b> Finance
+          </span>
+          <span className="im-buckle"><span/></span>
+        </span>
+      </span>
+      <span className="im-gesture">{opened?"Fechar carteira":"Abrir carteira"}<ChevronRight size={15}/></span>
+    </button>
   );
 }

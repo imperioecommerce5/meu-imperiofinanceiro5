@@ -10,14 +10,16 @@ const home = view.slice(view.indexOf('{view === "home" && ('), view.indexOf('{vi
 const ledger = view.slice(view.indexOf('{view === "ledger" && ('), view.indexOf('{view === "pots" && ('));
 
 test("V5.2: home compacto mantém saldo e contas a pagar e patrimônios lado a lado", () => {
-  assert.match(home, /home-v52-balances/);
+  assert.match(home, /im-stage im-finance/);
+  assert.match(home, /BalanceWallet hidden={hidden} balance={b\.free}/);
   assert.match(home, /Contas a pagar/);
   assert.match(home, /pending\.reduce/);
   assert.match(home, /cents={b\.free}/);
   assert.doesNotMatch(home, /cents={b\.account}/);
-  assert.match(home, /home-v52-patrimony-grid/);
+  assert.match(home, /data-patrimony/);
   assert.match(home, /nosso_patrimonio.*patrimonio_manuela/);
-  assert.match(css, /\.home-v52-patrimony-grid\s*\{[^}]*grid-template-columns:\s*repeat\(2/);
+  const studio = fs.readFileSync(path.join(root, "src/finance/imp-studio.css"), "utf8");
+  assert.match(studio, /\.im-stats\s*\{[^}]*grid-template-columns:\s*repeat\(2/);
 });
 
 test("Reserva empresarial antiga não ocupa a home, e segue acessível nas configurações se houver saldo", () => {

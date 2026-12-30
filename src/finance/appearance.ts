@@ -14,14 +14,13 @@ export const appearanceKey=(actor:string)=>`imperio_appearance_v1_${actor}`;
 export const getAppearance=(id:unknown):Appearance|undefined=>appearances.find(t=>t.id===id);
 export function readAppearance(store:PreferenceStore,actor:string):AppearanceId {
   const chosen=getAppearance(store.getItem(appearanceKey(actor)))?.id;
-  const migrated=store.getItem(appearanceKey(actor)+'_imp2027');
-  if(chosen && (chosen!=='original-dark'||migrated))return chosen;
-  return !chosen && store.getItem('imperio_visual')==='light' ? 'original-light' : 'imperial';
+  if(chosen)return chosen;
+  const legacy=store.getItem('imperio_visual');
+  return legacy==='light'?'original-light':legacy==='dark'?'original-dark':'imperial';
 }
 export function saveAppearance(store:PreferenceStore,actor:string,id:AppearanceId){
   const theme=getAppearance(id);if(!theme)return;
   store.setItem(appearanceKey(actor),theme.id);
-  store.setItem(appearanceKey(actor)+'_imp2027','1');
   store.setItem(`${appearanceKey(actor)}_${theme.dark?'dark':'light'}`,theme.id);
 }
 export function alternateAppearance(store:PreferenceStore,actor:string,id:AppearanceId):AppearanceId {

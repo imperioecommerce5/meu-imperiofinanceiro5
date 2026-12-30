@@ -7,4 +7,18 @@ test('preserva preferência antiga e rejeita valor inválido',()=>{const s=memor
 test('preferências isoladas entre perfis',()=>{const s=memory();saveAppearance(s,'voce','imperial');saveAppearance(s,'esposa','pearl');assert.equal(readAppearance(s,'voce'),'imperial');assert.equal(readAppearance(s,'esposa'),'pearl');});
 test('atalho claro/escuro recupera último tema de cada tipo',()=>{const s=memory();saveAppearance(s,'voce','midnight');saveAppearance(s,'voce','pearl');assert.equal(alternateAppearance(s,'voce','pearl'),'midnight');assert.equal(alternateAppearance(s,'voce','midnight'),'pearl');assert.equal(getAppearance('pearl')?.dark,false);});
 
-test('tema escuro anterior migra uma vez; pode ser selecionado novamente',()=>{const s=memory();s.setItem('imperio_appearance_v1_voce','original-dark');assert.equal(readAppearance(s,'voce'),'imperial');saveAppearance(s,'voce','original-dark');assert.equal(readAppearance(s,'voce'),'original-dark');});
+test('preserva o original escuro, com ou sem marca de migração',()=>{
+  const s=memory();
+  s.setItem('imperio_appearance_v1_voce','original-dark');
+  assert.equal(readAppearance(s,'voce'),'original-dark');
+  s.setItem('imperio_appearance_v1_voce_imp2027','1');
+  assert.equal(readAppearance(s,'voce'),'original-dark');
+});
+test('mantém cada tema já escolhido pelo perfil e o tema legado',()=>{
+ const s=memory();s.setItem('imperio_visual','dark');
+ assert.equal(readAppearance(s,'voce'),'original-dark');
+ for(const theme of appearances){
+   s.setItem('imperio_appearance_v1_voce',theme.id);
+   assert.equal(readAppearance(s,'voce'),theme.id);
+ }
+});
