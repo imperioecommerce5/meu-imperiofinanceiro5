@@ -78,7 +78,7 @@ test("interface: navegação, aporte, exclusão e restauração com saldos atual
       dom.window.document.body.textContent || "",
       /Saldo em conta|SALDO EM CONTA/,
     );
-    assert.match(dom.window.document.querySelector(".home-v52-balance.available")!.textContent!, /7\.672,50/);
+    assert.match(dom.window.document.querySelector(".im-finance .im-cash")!.textContent!, /7\.672,50/);
     click(dom, "Registrar aporte");
     await sleep();
     fill(dom, "Descrição", "Aporte de teste");
@@ -96,7 +96,7 @@ test("interface: navegação, aporte, exclusão e restauração com saldos atual
       saved.entries.find((e: any) => e.description === "Aporte de teste").cents,
       100000,
     );
-    assert.match(dom.window.document.querySelector(".home-v52-balance.available")!.textContent!, /8\.472,50/);
+    assert.match(dom.window.document.querySelector(".im-finance .im-cash")!.textContent!, /8\.472,50/);
     click(dom, "Extrato");
     await sleep();
     await expandMovement(dom, "Aporte de teste");
@@ -104,10 +104,10 @@ test("interface: navegação, aporte, exclusão e restauração com saldos atual
     await sleep();
     click(dom, "Visão geral");
     await sleep();
-    assert.match(dom.window.document.querySelector(".home-v52-balances")!.textContent!, /7\.672,50/);
+    assert.match(dom.window.document.querySelector(".im-finance .im-cash")!.textContent!, /7\.672,50/);
     click(dom, "Desfazer");
     await sleep();
-    assert.match(dom.window.document.querySelector(".home-v52-balances")!.textContent!, /8\.472,50/);
+    assert.match(dom.window.document.querySelector(".im-finance .im-cash")!.textContent!, /8\.472,50/);
     click(dom, "Extrato");
     await sleep();
     assert.ok(
@@ -495,11 +495,11 @@ test("interface: perfil conjunto somente leitura, privacidade e painel de açõe
     await sleep();
     assert.equal(dom.window.document.querySelector(".family-bars"), null);
     assert.equal(
-      dom.window.document.querySelectorAll(".home-v52-patrimony-card").length,
+      dom.window.document.querySelectorAll(".im-stats [data-patrimony]").length,
       2,
     );
     (
-      dom.window.document.querySelector(".home-v52-patrimony-card") as HTMLElement
+      dom.window.document.querySelector(".im-stats [data-patrimony]") as HTMLElement
     ).click();
     await sleep();
     assert.match(
@@ -639,8 +639,8 @@ test("IMP-Finance: filtros avançados ficam recolhidos e não escondem as movime
   const dom = await openApp();
   try {
     const doc=dom.window.document;
-    assert.ok(doc.querySelector(".imp-month-flow"));
-    assert.match(doc.querySelector(".imp-month-flow")!.textContent || "",/Entradas do mês.*Saídas do mês/);
+    assert.ok(doc.querySelector(".im-finance .im-stats"));
+    assert.match(doc.querySelector(".im-finance .im-stats")!.textContent || "",/Entradas do mês.*Saídas do mês/);
     assert.equal(doc.querySelector(".finance-app")?.getAttribute("data-appearance"),"imperial");
     click(dom,"Extrato");await sleep();
     const filters=doc.querySelector<HTMLElement>("#imp-ledger-filter-fields")!;

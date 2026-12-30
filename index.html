@@ -6,7 +6,7 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#171816" />
+    <meta name="theme-color" content="#101113" />
     <title>IMP-Finance</title>
     <meta
       name="description"
@@ -22,13 +22,15 @@
     <meta name="apple-mobile-web-app-title" content="IMP-Finance" />
     <style>
       /* Visible while the application bundle is still in transit. */
-      .imp-opening{position:fixed;inset:0;background:#171816;color:#f5f3ef;display:grid;place-content:center;justify-items:center;gap:19px;font:500 14px/1.4 system-ui,sans-serif}
+      .imp-opening{position:fixed;inset:0;background:#101113;color:#f5f3ef;display:grid;place-content:center;justify-items:center;gap:19px;font:500 14px/1.4 system-ui,sans-serif}
       .imp-opening strong{display:flex;align-items:center;gap:10px;font-size:21px;letter-spacing:-.04em;font-weight:580}
       .imp-opening i{display:block;width:176px;height:2px;border-radius:2px;background:#ffffff21;overflow:hidden}
-      .imp-opening i::before{content:"";display:block;width:100%;height:100%;background:linear-gradient(90deg,transparent,#e9c989,transparent)}
+      .imp-opening i::before{content:"";display:block;width:100%;height:100%;background:linear-gradient(90deg,transparent,#d4b477,transparent)}
       .imp-opening a{color:#d1d0cc;font-size:13px;text-underline-offset:4px;animation:imp-retry 0s 9s backwards}
       @keyframes imp-retry{from{visibility:hidden}}
       @media(prefers-reduced-motion:no-preference){
+        .imp-opening strong svg{animation:im-brand .9s ease-in-out infinite alternate}
+        @keyframes im-brand{from{opacity:.48;transform:translateY(3px)}to{opacity:1;transform:translateY(-3px)}}
         .imp-opening i::before{animation:imp-wait 1.35s ease-in-out infinite alternate}
         @keyframes imp-wait{from{transform:translateX(-68%)}to{transform:translateX(68%)}}
       }
@@ -38,7 +40,7 @@
     <div id="root">
       <div class="imp-opening">
         <strong role="status" aria-label="Abrindo o IMP Finance">
-          <svg width="29" height="29" viewBox="0 0 36 36" aria-hidden="true" fill="#e9c989"><path d="M1 9 11 3v24L1 33zM13 9 23 3v24l-10 6zM25 9l10-6v24l-10 6z"/></svg>
+          <svg width="29" height="29" viewBox="0 0 36 36" aria-hidden="true" fill="#d4b477"><path d="M1 9 11 3v24L1 33zM13 9 23 3v24l-10 6zM25 9l10-6v24l-10 6z"/></svg>
           IMP Finance
         </strong>
         <i aria-hidden="true"></i>

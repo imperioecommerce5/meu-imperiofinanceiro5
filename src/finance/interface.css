@@ -234,7 +234,7 @@
  .finance-app .imp-ledger-actions button{font-size:11px}
 }
 /* Profile choice and first paint. */
-.login-page,.loading{--surface:#21221f;--text:#f7f5ee;--green:#e6c489;--muted:#b5b5aa;--border:#383a34;--bg:#171816;--soft:#2c2d29;background:var(--bg);color:var(--text);min-height:100dvh}
+.login-page,.loading{--surface:#1c1e22;--text:#f4f3ef;--green:#d4b477;--muted:#a7a9b0;--border:#36383e;--bg:#101113;--soft:#25272c;background:var(--bg);color:var(--text);min-height:100dvh}
 .login-page{display:grid;grid-template-columns:minmax(0,1fr);place-items:center;padding:24px 16px}
 .login-page .login-form{padding:0;width:min(445px,100%);min-width:0;display:block}
 .login-page .login-profile-panel{padding:clamp(24px,6vw,38px);border-radius:20px;border:1px solid var(--border);background:var(--surface);overflow:hidden;isolation:isolate;box-shadow:0 22px 68px #0002}
