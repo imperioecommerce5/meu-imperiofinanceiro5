@@ -1,0 +1,31 @@
+/* IMP opening: no timeline controls readiness; animation only decorates genuine waiting. */
+.imp-opening{
+ --opening-bg:#101619;--opening-ink:#edf3f0;--opening-accent:#7fb59b;--opening-muted:#a9b9b1;
+ box-sizing:border-box;position:fixed;inset:0;z-index:1000;display:grid;place-items:center;
+ background:var(--opening-bg);color:var(--opening-ink);margin:0;padding:24px;text-align:center;
+ font:500 14px/1.5 "DM Sans",system-ui,sans-serif;overflow:auto
+}
+.imp-opening-inner{display:grid;width:min(100%,350px);justify-items:center;gap:18px}
+.imp-opening-brand{display:flex;align-items:center;justify-content:center;gap:12px;
+ color:var(--opening-ink);font-size:26px;font-weight:550;letter-spacing:-.055em}
+.imp-opening-brand svg{width:80px;height:auto;flex:none;color:var(--opening-accent);fill:currentColor}
+.imp-opening-track{display:block;width:min(196px,80vw);height:2px;border-radius:999px;overflow:hidden;position:relative;
+ background:color-mix(in srgb,var(--opening-accent) 22%,transparent)}
+.imp-opening-track::before{content:"";display:block;position:absolute;inset:0 auto 0 0;width:36%;border-radius:inherit;
+ background:var(--opening-accent);transform:translateX(89%);}
+.imp-opening .imp-opening-copy{margin:0;color:var(--opening-muted);font-weight:500;font-size:14px;line-height:1.5}
+.imp-opening-recovery{
+ color:var(--opening-accent);display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;
+ min-height:44px;max-width:100%;border:1px solid color-mix(in srgb,var(--opening-accent) 40%,transparent);
+ text-decoration:none;border-radius:12px;padding:9px 17px;background:transparent;font:600 13px/1.4 "DM Sans",system-ui,sans-serif;cursor:pointer;
+}
+.imp-opening-recovery:focus-visible{outline:2px solid var(--opening-accent);outline-offset:4px}
+.imp-opening-recovery-delayed{visibility:visible;animation:imp-opening-retry 0s linear 9s backwards;}
+@keyframes imp-opening-retry{from{visibility:hidden}}
+@media(prefers-reduced-motion:no-preference){
+ .imp-opening-brand{animation:imp-opening-enter 680ms cubic-bezier(.2,.8,.2,1) both;}
+ .imp-opening-track::before{animation:imp-opening-sweep 1.4s cubic-bezier(.44,.04,.56,.96) infinite;}
+ @keyframes imp-opening-enter{from{opacity:.35;transform:scale(.95)}to{opacity:1;transform:scale(1)}}
+ @keyframes imp-opening-sweep{from{transform:translateX(-110%)}to{transform:translateX(280%)}}
+}
+@media(max-width:350px){.imp-opening-brand{gap:10px;font-size:23px}.imp-opening-brand svg{width:72px}}

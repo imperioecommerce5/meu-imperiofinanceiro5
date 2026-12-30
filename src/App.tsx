@@ -7,6 +7,7 @@ import {
 } from "firebase/auth";
 import { auth } from "./firebase";
 import FinanceCenterView from "./components/FinanceCenterView";
+import { FinanceOpening } from "./finance/FinanceOpening";
 import { ArrowRight, LoaderCircle } from "lucide-react";
 import { FinanceBrand, Engraving, ImpMark } from "./finance/Identity";
 import { Actor } from "./finance/model";
@@ -82,6 +83,8 @@ export default function App() {
 
   if (session)
     return <FinanceCenterView actor={session} demo={demo} onLogout={logout} />;
+  if (loadingProfile)
+    return <FinanceOpening actor={loadingProfile} reload/>;
 
   return (
     <div className="login-page">

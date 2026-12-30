@@ -21,30 +21,50 @@
       content="black-translucent"
     />
     <meta name="apple-mobile-web-app-title" content="IMP-Finance" />
-    <style>
-      /* Visible while the application bundle is still in transit. */
-      .imp-opening{position:fixed;inset:0;background:#101619;color:#f5f3ef;display:grid;place-content:center;justify-items:center;gap:19px;font:500 14px/1.4 system-ui,sans-serif}
-      .imp-opening strong{display:flex;align-items:center;gap:10px;font-size:21px;letter-spacing:-.04em;font-weight:580}
-      .imp-opening i{display:block;width:176px;height:2px;border-radius:2px;background:#ffffff21;overflow:hidden}
-      .imp-opening i::before{content:"";display:block;width:100%;height:100%;background:linear-gradient(90deg,transparent,#87c6a6,transparent)}
-      .imp-opening a{color:#d1d0cc;font-size:13px;text-underline-offset:4px;animation:imp-retry 0s 9s backwards}
-      @keyframes imp-retry{from{visibility:hidden}}
-      @media(prefers-reduced-motion:no-preference){
-        .imp-opening strong svg{animation:im-brand .9s ease-in-out infinite alternate}
-        @keyframes im-brand{from{opacity:.48;transform:translateY(3px)}to{opacity:1;transform:translateY(-3px)}}
-        .imp-opening i::before{animation:imp-wait 1.35s ease-in-out infinite alternate}
-        @keyframes imp-wait{from{transform:translateX(-68%)}to{transform:translateX(68%)}}
-      }
-    </style>
+    <style>/* IMP opening: no timeline controls readiness; animation only decorates genuine waiting. */
+.imp-opening{
+ --opening-bg:#101619;--opening-ink:#edf3f0;--opening-accent:#7fb59b;--opening-muted:#a9b9b1;
+ box-sizing:border-box;position:fixed;inset:0;z-index:1000;display:grid;place-items:center;
+ background:var(--opening-bg);color:var(--opening-ink);margin:0;padding:24px;text-align:center;
+ font:500 14px/1.5 "DM Sans",system-ui,sans-serif;overflow:auto
+}
+.imp-opening-inner{display:grid;width:min(100%,350px);justify-items:center;gap:18px}
+.imp-opening-brand{display:flex;align-items:center;justify-content:center;gap:12px;
+ color:var(--opening-ink);font-size:26px;font-weight:550;letter-spacing:-.055em}
+.imp-opening-brand svg{width:80px;height:auto;flex:none;color:var(--opening-accent);fill:currentColor}
+.imp-opening-track{display:block;width:min(196px,80vw);height:2px;border-radius:999px;overflow:hidden;position:relative;
+ background:color-mix(in srgb,var(--opening-accent) 22%,transparent)}
+.imp-opening-track::before{content:"";display:block;position:absolute;inset:0 auto 0 0;width:36%;border-radius:inherit;
+ background:var(--opening-accent);transform:translateX(89%);}
+.imp-opening .imp-opening-copy{margin:0;color:var(--opening-muted);font-weight:500;font-size:14px;line-height:1.5}
+.imp-opening-recovery{
+ color:var(--opening-accent);display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;
+ min-height:44px;max-width:100%;border:1px solid color-mix(in srgb,var(--opening-accent) 40%,transparent);
+ text-decoration:none;border-radius:12px;padding:9px 17px;background:transparent;font:600 13px/1.4 "DM Sans",system-ui,sans-serif;cursor:pointer;
+}
+.imp-opening-recovery:focus-visible{outline:2px solid var(--opening-accent);outline-offset:4px}
+.imp-opening-recovery-delayed{visibility:visible;animation:imp-opening-retry 0s linear 9s backwards;}
+@keyframes imp-opening-retry{from{visibility:hidden}}
+@media(prefers-reduced-motion:no-preference){
+ .imp-opening-brand{animation:imp-opening-enter 680ms cubic-bezier(.2,.8,.2,1) both;}
+ .imp-opening-track::before{animation:imp-opening-sweep 1.4s cubic-bezier(.44,.04,.56,.96) infinite;}
+ @keyframes imp-opening-enter{from{opacity:.35;transform:scale(.95)}to{opacity:1;transform:scale(1)}}
+ @keyframes imp-opening-sweep{from{transform:translateX(-110%)}to{transform:translateX(280%)}}
+}
+@media(max-width:350px){.imp-opening-brand{gap:10px;font-size:23px}.imp-opening-brand svg{width:72px}}
+</style>
   </head>
   <body>
     <div id="root">
-      <div class="imp-opening">
-        <strong role="status" aria-label="Abrindo o IMP Finance">
-          <svg width="58" height="23" viewBox="0 0 86 34" fill="#87c6a6" aria-hidden="true"><path fill-rule="evenodd" d="M2 9 12 2V32H2ZM17 2 33 14 49 2V32H39V20L33 25 27 20V32H17ZM55 2H76L84 10V18L76 25H65V32H55ZM65 11V16H74V11Z"/></svg> Finance
-        </strong>
-        <i aria-hidden="true"></i>
-        <a href="">Tentar novamente</a>
+      <div class="imp-opening" aria-label="Abertura do IMP Finance">
+        <div class="imp-opening-inner">
+          <div class="imp-opening-brand" role="img" aria-label="IMP Finance">
+            <svg viewBox="0 0 86 34" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M2 9 12 2V32H2ZM17 2 33 14 49 2V32H39V20L33 25 27 20V32H17ZM55 2H76L84 10V18L76 25H65V32H55ZM65 11V16H74V11Z"/></svg><span>Finance</span>
+          </div>
+          <div class="imp-opening-track" aria-hidden="true"></div>
+          <p class="imp-opening-copy" role="status" aria-live="polite" aria-atomic="true">Preparando suas finanças…</p>
+          <a class="imp-opening-recovery imp-opening-recovery-delayed" href="">Tentar novamente</a>
+        </div>
       </div>
     </div>
     <script type="module" src="/src/main.tsx"></script>

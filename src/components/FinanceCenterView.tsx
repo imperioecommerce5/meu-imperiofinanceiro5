@@ -1,4 +1,5 @@
 import { Engraving, FinanceBrand, ImpMark } from "../finance/Identity";
+import { FinanceOpening } from "../finance/FinanceOpening";
 import { appearances, getAppearance, readAppearance, saveAppearance, alternateAppearance, type AppearanceId } from "../finance/appearance";
 import "../finance/appearance.css";
 import { ProductionPanel } from "../finance/ProductionPanel";
@@ -572,20 +573,7 @@ export default function FinanceCenterView({
     return [...sections,...entries,...collections,...captures].slice(0,40);
   },[f,globalTerm]);
   if (!f || !b || !plan)
-    return (
-      <main className={`loading ${dark ? "dark" : ""}`} data-appearance={appearance} aria-busy={!error} aria-live="polite">
-        <FinanceBrand />
-        <p>{error || "Carregando seu planejamento…"}</p>
-        {!error && <div className="imp-skeleton" aria-hidden="true">
-          <i/><i/><i/><i/><i/><i/>
-        </div>}
-        {error && (
-          <button onClick={retry}>
-            Tentar novamente
-          </button>
-        )}
-      </main>
-    );
+    return <FinanceOpening actor={actor} error={error} retry={retry} onBack={onLogout}/>;
   const unallocated = Math.max(0, b.buckets.free || 0);
   const pots = f.pots.filter((p) => p.active);
   const currentSpent = new Map<string,number>();
