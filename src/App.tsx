@@ -8,7 +8,7 @@ import {
 import { auth } from "./firebase";
 import FinanceCenterView from "./components/FinanceCenterView";
 import { ArrowRight, LoaderCircle } from "lucide-react";
-import { FinanceBrand, Engraving } from "./finance/Identity";
+import { FinanceBrand, Engraving, ImpMark } from "./finance/Identity";
 import { Actor } from "./finance/model";
 import "./finance/finance.css";
 import "./finance/refinements.css";
@@ -85,12 +85,31 @@ export default function App() {
 
   return (
     <div className="login-page">
-      <main className="login-form">
+      <main className="login-form imp-access-shell">
+        <section className="imp-access-story" aria-label="IMP Finance">
+          <FinanceBrand />
+          <div className="imp-access-art" aria-hidden="true">
+            <div className="imp-access-orbit orbit-one"/>
+            <div className="imp-access-orbit orbit-two"/>
+            <div className="imp-access-card access-card-back"><Engraving /></div>
+            <div className="imp-access-card access-card-front">
+              <ImpMark />
+              <Engraving />
+              <div className="imp-access-card-bars"><i/><i/><i/><i/><i/></div>
+              <div className="imp-access-card-caption">Planejar <span>·</span> Prosperar</div>
+            </div>
+          </div>
+          <div className="imp-access-story-copy">
+            <span className="imp-access-eyebrow">FINANÇAS DA FAMÍLIA</span>
+            <p>Planeje o presente.<br/><em>Construa o futuro.</em></p>
+            <small>Seus objetivos, despesas e conquistas em um só lugar.</small>
+          </div>
+        </section>
         <div className="login-profile-panel">
           <div className="identity-header">
             <FinanceBrand />
-            <Engraving />
           </div>
+          <span className="imp-access-eyebrow">SEJA BEM-VINDO</span>
           <h1>Quem está entrando?</h1>
           <p>Escolha o perfil que vai registrar as movimentações.</p>
           <div className="profile-picker" role="group" aria-label="Quem está entrando" aria-busy={!!loadingProfile}>
@@ -101,7 +120,7 @@ export default function App() {
                 aria-label={active ? "Entrando…" : "Entrar como " + name}
                 onClick={() => loginAs(profile)}>
                 <span aria-hidden="true">{name[0]}</span>
-                <strong>{active ? "Entrando…" : name}</strong>
+                <strong>{active ? "Entrando…" : name}<small>Perfil pessoal</small></strong>
                 {active ? <LoaderCircle className="finance-spinner" size={19}/> : <ArrowRight size={19}/>}
               </button>;
             })}

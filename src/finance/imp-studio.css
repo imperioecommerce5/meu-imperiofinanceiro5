@@ -554,3 +554,125 @@ body .finance-app .home-pots .pots-heading h2{font-size:22px}}
 @media(max-width:359px){body .finance-app .home-pots .pot-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:no-preference){.shortcut-ring circle+circle{animation:budget-in .65s ease-out;transition:stroke-dasharray .45s,stroke .3s}@keyframes budget-in{from{stroke-dasharray:0 100}}}
 body .finance-app .home-pots .pot-caption>span{display:grid;min-height:2.5em;align-items:center;text-wrap:balance}body .finance-app .home-pots .pot-shortcut:hover .pot-stamp{transform:translateY(-2px) scale(1.035)}
+
+/* The IMP family mark is purely geometric. Finance keeps its original green. */
+.finance-brand svg.imp-mark{width:52px;height:auto;max-height:26px;margin-right:9px}
+body .im-fixed .im-logo svg.imp-mark{width:50px;height:auto;max-height:24px;margin-right:4px}
+@media(max-width:743px){
+ body .im-fixed .im-logo svg.imp-mark{width:clamp(38px,11vw,45px);height:auto;margin-right:3px}
+ body .im-fixed .im-logo{gap:2px}
+}
+@media(max-width:359px){
+ body .im-fixed .im-logo svg.imp-mark{width:35px;margin-right:2px}
+ body .im-fixed .im-tools>button,body .im-fixed summary{width:30px}
+}
+
+/* Entry experience: the restrained editorial composition is deliberately data-free. */
+.login-page{
+ --surface:#182126;--text:#f2f5f3;--green:#91c9ac;--muted:#b1c2ba;--border:#324742;--bg:#101619;--soft:#1d2b2b;
+ min-height:100vh;min-height:100dvh;box-sizing:border-box;overflow-x:clip;
+ background:radial-gradient(ellipse at 16% 75%,#18352c 0%,#101619 58%);padding:clamp(18px,4vw,58px);
+}
+.login-page .login-form.imp-access-shell{
+ display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);align-items:stretch;
+ width:min(100%,1100px);padding:0;min-width:0;min-height:610px;overflow:hidden;
+ border:1px solid #31463f;border-radius:30px;background:#141d20;box-shadow:0 32px 95px #0005;
+}
+.imp-access-story{
+ position:relative;min-width:0;display:grid;grid-template-rows:auto minmax(230px,1fr) auto;
+ align-items:start;overflow:hidden;isolation:isolate;box-sizing:border-box;padding:clamp(30px,4vw,54px);
+ background:radial-gradient(ellipse at 55% 39%,#477c60 0%,#284c3d 28%,#1b352d 56%,#142820 100%);
+ border-right:1px solid #43635570;
+}
+.imp-access-story .finance-brand{font-size:21px;color:#f4f9f5}
+.imp-access-story .finance-brand svg{color:#a3d4b7}
+.imp-access-eyebrow{display:block;font:660 10px/1.4 Manrope,"DM Sans",sans-serif;letter-spacing:.16em;color:#9ed1b2}
+.imp-access-story-copy{position:relative;z-index:1}
+.imp-access-story-copy>p{margin:10px 0 8px;font:440 clamp(31px,4.2vw,56px)/1.04 Source,Georgia,serif;letter-spacing:-.05em;color:#eef6f0}
+.imp-access-story-copy em{font-style:normal;color:#aad4b8}
+.imp-access-story-copy small{font-size:13px;line-height:1.5;color:#c4d6ca;display:block;max-width:280px}
+.imp-access-art{
+ position:relative;align-self:center;justify-self:center;display:grid;place-items:center;
+ width:min(100%,420px);height:280px;perspective:900px;pointer-events:none;
+}
+.imp-access-orbit{position:absolute;width:105%;height:78%;border:1px solid #b1d9b41b;border-radius:50%;transform:rotate(-25deg)}
+.imp-access-orbit.orbit-two{width:122%;height:63%;transform:rotate(23deg)}
+.imp-access-card{position:absolute;width:73%;aspect-ratio:1.62;border-radius:15px;border:1px solid #b0ceb66c;overflow:hidden;box-shadow:0 18px 32px #06170e66}
+.access-card-back{background:linear-gradient(135deg,#b6ceaf,#618d71);transform:translate(12%,-15%) rotate(14deg);color:#43604d;}
+.access-card-back .finance-engraving{width:100%;height:100%;right:-8%;top:-5%;color:#50775d}
+.access-card-front{background:linear-gradient(154deg,#375d49,#182c26 65%);transform:translate(-4%,9%) rotate(-11deg);color:#c0e1c5;padding:7%;box-sizing:border-box;}
+.access-card-front>svg.imp-mark{width:58px}
+.access-card-front>svg:first-child{width:clamp(45px,6.5vw,83px);height:33px;display:block;}
+.access-card-front .finance-engraving{opacity:.38;inset:-31% -25% auto auto;width:95%;height:125%;color:#93c2a5;}
+.imp-access-card-bars{position:absolute;left:9%;bottom:27%;height:29%;display:flex;gap:5px;align-items:flex-end}
+.imp-access-card-bars i{display:block;width:12px;border-radius:2px 2px 0 0;background:#b0d4b6;height:34%;opacity:.8}
+.imp-access-card-bars i:nth-child(2){height:52%}.imp-access-card-bars i:nth-child(3){height:48%}.imp-access-card-bars i:nth-child(4){height:79%}.imp-access-card-bars i:nth-child(5){height:100%}
+.imp-access-card-caption{position:absolute;left:9%;bottom:12%;font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:#d0e1d2}
+.imp-access-card-caption span{color:#95c6a5}
+.login-page .login-profile-panel{
+ display:flex;flex-direction:column;justify-content:center;padding:clamp(28px,4.5vw,57px);
+ background:#182126;border:0;border-radius:0;box-shadow:none;min-width:0;
+}
+.login-page .login-profile-panel .identity-header{margin-bottom:clamp(28px,4vw,47px)}
+.login-page .login-profile-panel h1{margin-top:10px;font-size:clamp(31px,3.4vw,41px);letter-spacing:-.055em;color:var(--text);}
+.login-page .login-profile-panel>p{line-height:1.6;max-width:320px;}
+.login-page .profile-picker{gap:12px;margin:28px 0 16px;}
+.login-page .profile-picker button{min-height:75px;padding:12px 14px;background:#202f30;border-color:#384e46;border-radius:14px;}
+.login-page .profile-picker button>span{width:44px;height:44px;border:1px solid #8bbf9b40;background:linear-gradient(145deg,#304b40,#253c35);font:700 19px/1 Manrope,sans-serif;color:#d3ecdb}
+.login-page .profile-picker button+button>span{background:linear-gradient(145deg,#39504c,#293937);color:#d3e5dd}
+.login-page .profile-picker strong{display:grid;gap:4px;color:#f1f5f3;font-weight:640}
+.login-page .profile-picker strong small{color:#a9b9b0;font-weight:480;font-size:11px}
+.login-page .profile-picker button:focus-visible{outline:3px solid #a3dab6;outline-offset:3px}
+.login-page .profile-picker button:enabled:hover{background:#283c35;border-color:#79ac8e}
+.login-page .login-profile-panel .text-button{padding:10px;min-height:44px;width:fit-content;}
+.login-page .login-profile-panel .demo-login-note{font-size:12px;line-height:1.5;margin:12px 0 0}
+@media(prefers-reduced-motion:no-preference){
+ .login-page .profile-picker button{transition:background .2s,border-color .2s,transform .2s}
+ .login-page .profile-picker button:enabled:active{transform:scale(.985)}
+ .imp-access-card{animation:imp-access-reveal .7s cubic-bezier(.2,.82,.2,1) backwards}
+ .access-card-back{animation-delay:.12s}
+ @keyframes imp-access-reveal{from{opacity:0;translate:0 16px}}
+}
+@media(max-width:850px){
+ .login-page .login-form.imp-access-shell{min-height:550px}
+ .imp-access-story{padding:30px;grid-template-rows:auto minmax(210px,1fr) auto}
+ .imp-access-art{height:235px}
+ .login-page .login-profile-panel{padding:32px 25px}
+}
+@media(max-width:690px){
+ .login-page{padding:16px max(14px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+ .login-page .login-form.imp-access-shell{display:block;max-width:480px;min-height:0;border-radius:23px}
+ .imp-access-story{grid-template-columns:minmax(0,1fr) minmax(0,.7fr);grid-template-rows:auto 1fr;gap:20px 8px;min-height:180px;padding:23px;border:0;border-bottom:1px solid #4f786750}
+ .imp-access-story .finance-brand{grid-row:1;grid-column:1/-1;align-self:start;font-size:18px;z-index:2}
+ .imp-access-story-copy{grid-row:2;grid-column:1}
+ .imp-access-story-copy>p{font-size:clamp(23px,6.4vw,34px);margin-bottom:0}
+ .imp-access-story-copy small{display:none}
+ .imp-access-story-copy .imp-access-eyebrow{font-size:8px;letter-spacing:.11em}
+ .imp-access-art{grid-row:1/3;grid-column:2;align-self:end;width:100%;height:140px}
+ .access-card-front{border-radius:9px;padding:7%;width:86%}
+ .access-card-back{border-radius:9px;width:86%}
+ .access-card-front>svg:first-child{width:38px;height:17px}
+ .imp-access-card-bars{gap:3px;height:23%}
+ .imp-access-card-bars i{width:6px}
+ .imp-access-card-caption{display:none}
+ .login-page .login-profile-panel{padding:27px 23px 23px;}
+ .login-page .login-profile-panel .identity-header{display:none}
+ .login-page .login-profile-panel h1{font-size:33px;margin-top:8px}
+ .login-page .profile-picker{margin:21px 0 10px;gap:10px}
+ .login-page .profile-picker button{min-height:66px}
+}
+@media(max-width:359px){
+ .imp-access-story{padding:20px;gap:16px 4px}
+ .login-page .login-profile-panel{padding:24px 18px 19px}
+ .login-page .login-profile-panel h1{font-size:29px}
+}
+@media(max-height:650px) and (min-width:691px){
+ .login-page{padding:14px}
+ .login-page .login-form.imp-access-shell{min-height:0}
+ .imp-access-story{grid-template-rows:auto minmax(135px,1fr) auto;padding:24px}
+ .imp-access-art{height:175px}
+ .login-page .login-profile-panel{padding:23px}
+ .login-page .login-profile-panel .identity-header{margin-bottom:20px}
+ .login-page .profile-picker{margin:17px 0 8px}
+ .login-page .profile-picker button{min-height:60px}
+}

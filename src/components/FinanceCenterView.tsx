@@ -1,4 +1,4 @@
-import { Engraving, FinanceBrand } from "../finance/Identity";
+import { Engraving, FinanceBrand, ImpMark } from "../finance/Identity";
 import { appearances, getAppearance, readAppearance, saveAppearance, alternateAppearance, type AppearanceId } from "../finance/appearance";
 import "../finance/appearance.css";
 import { ProductionPanel } from "../finance/ProductionPanel";
@@ -885,7 +885,7 @@ export default function FinanceCenterView({
         </div>
       </aside>
       <div className="im-slot"><div className="im-fixed"><div className="im-nav">
-   <div className="im-logo"><svg  viewBox="0 0 38 51" fill="currentColor" aria-hidden="true"><path d="M4 6 13.5 11 19 2 25 11 34 6 30 18Q19 14 8 18Z"/><circle cx="19" cy="33" r="14" fill="none" stroke="currentColor" strokeWidth="3.7"/><path stroke="currentColor" strokeWidth="3.4" fill="none" d="M19 23V26M19 40V43M23 29.5C23 25 15 25 15 29.5S23 31.7 23 36.3 15 41 15 36.4"/></svg><b>IMP</b> Finance</div>
+   <div className="im-logo"><ImpMark className="imp-mark"/><span className="sr-only">IMP </span>Finance</div>
    <nav className="im-links" aria-label="Seções principais"><button type="button" onClick={()=>{setMenuOpen(false);setView("home")}} aria-current={view==="home"?"page":undefined}>Início</button><button type="button" onClick={()=>{setMenuOpen(false);setView("ledger")}} aria-current={view==="ledger"?"page":undefined}>Extrato</button><button type="button" onClick={()=>{setMenuOpen(false);setView("pots")}} aria-current={view==="pots"?"page":undefined}>Potes</button><button type="button" onClick={()=>{setMenuOpen(false);setView("bills")}} aria-current={view==="bills"?"page":undefined}>Contas</button><button type="button" onClick={()=>{setMenuOpen(false);setView("goals")}} aria-current={view==="goals"?"page":undefined}>Metas</button></nav>
    <div className="im-tools"><button type="button" onClick={()=>{setGlobalOpen(true)}} aria-label="Buscar" title="Buscar"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M18 10.4a7.4 7.4 0 1 1-14.8 0 7.4 7.4 0 1 1 14.8 0M16 16l5 5"/></svg></button><button type="button" onClick={()=>{setNotice("");setBillDialog("alerts")}} aria-label="Avisos" title="Avisos" data-notice={plan.alerts.length>0}><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M5 16l1-8a6 6 0 0 1 12 0l1 8 2 2H3l2-2M10 20a2.1 2 0 0 0 4 0"/></svg></button><button type="button" onClick={()=>{setHidden(!hidden)}} aria-label={hidden?"Mostrar valores":"Ocultar valores"} aria-pressed={hidden}><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M2 12Q12-3 22 12 12 27 2 12ZM15.3 12a3.3 3.3 0 1 1-6.6 0 3.3 3.3 0 1 1 6.6 0"/></svg></button><button type="button" onClick={()=>{toggleTheme()}} aria-label="Alternar tema" title="Alternar tema"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg></button>
     <details className="im-menu" onKeyDown={e=>{if(e.key==="Escape"){e.currentTarget.open=false;e.currentTarget.querySelector("summary")?.focus()}}} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))e.currentTarget.open=false}}><summary aria-label="Menu"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M1 9h22M1 15h22"/></svg></summary>
@@ -4248,7 +4248,7 @@ function BalanceWallet({balance,income,expense,cash,month,hidden}:{
         <span className="im-fold" aria-hidden="true">
           <span className="im-stitch"/>
           <span className="im-wallet-sign">
-            <svg style={{width:"14cqi",height:"auto"}} viewBox="0 0 76 36" fill="currentColor" aria-hidden="true"><path d="M0 5 10 9V36H0Z M13 36V0L31 14.7 48 0V36H39V19.5L31 27 22 19V36Z"/><path fillRule="evenodd" d="M51 36V6H72L76 10V22L72 26H60V36ZM60 13V19H68V13Z"/></svg> Finance
+            <ImpMark style={{width:"14cqi",height:"auto"}}/> Finance
           </span>
           <span className="im-buckle"><span/></span>
         </span>

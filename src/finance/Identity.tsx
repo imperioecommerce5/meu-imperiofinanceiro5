@@ -1,8 +1,19 @@
-/** Shared mark for the account chooser, the navigation and the initial load. */
+import type { SVGProps } from "react";
+
+/** One geometric IMP mark for the whole product family. */
+export const IMP_MARK_PATH = "M2 9 12 2V32H2ZM17 2 33 14 49 2V32H39V20L33 25 27 20V32H17ZM55 2H76L84 10V18L76 25H65V32H55ZM65 11V16H74V11Z";
+
+export function ImpMark(props: SVGProps<SVGSVGElement>) {
+  return <svg viewBox="0 0 86 34" fill="currentColor" aria-hidden="true" focusable="false" {...props}>
+    <path fillRule="evenodd" d={IMP_MARK_PATH}/>
+  </svg>;
+}
+
+/** Shared mark for the account chooser, navigation and first load. */
 export function FinanceBrand() {
   return (
     <span className="finance-brand">
-      <svg style={{width:52,height:25}} viewBox="0 0 76 36" fill="currentColor" aria-hidden="true"><path d="M0 5 10 9V36H0Z M13 36V0L31 14.7 48 0V36H39V19.5L31 27 22 19V36Z"/><path fillRule="evenodd" d="M51 36V6H72L76 10V22L72 26H60V36ZM60 13V19H68V13Z"/></svg><span className="sr-only">IMP </span>Finance
+      <ImpMark className="imp-mark"/><span className="sr-only">IMP </span>Finance
     </span>
   );
 }
