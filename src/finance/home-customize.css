@@ -1,0 +1,110 @@
+/* Home personalization is local presentation only, with the financial basics fixed. */
+body .finance-app .im-stage .home-customize{display:grid;gap:7px;margin:0 0 10px;min-width:0}
+body .finance-app .im-stage .home-customize-toolbar{display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:6px;min-width:0}
+body .finance-app .im-stage .home-customize-toolbar button{min-height:40px;padding:7px 10px;border-radius:10px;gap:6px;font-size:13px;font-weight:620;white-space:normal;color:var(--text);border:1px solid var(--border);background:var(--surface)}
+body .finance-app .im-stage .home-customize-toolbar .home-customize-trigger{color:var(--green);border-color:transparent;background:none}
+body .finance-app .im-stage .home-customize-toolbar .home-customize-done{color:var(--im-ink);background:var(--green);border-color:var(--green)}
+body .finance-app .im-stage .home-customize-title{display:grid;gap:3px;margin-right:auto;min-width:150px;flex:1}
+.home-customize-title strong{font-size:16px;font-weight:650}
+.home-customize-title small,.home-customize-panel p,.home-customize-notice{color:var(--muted);font-size:12px;line-height:1.45}
+body .finance-app .home-customize-notice{margin:0;text-align:right}
+body .finance-app .im-stage .home-customize-panel{padding:12px;border:1px solid var(--border);border-radius:16px;background:var(--surface);min-width:0}
+body .finance-app .home-customize-panel p{margin:0 0 10px}
+.home-module-editor-list{display:grid;gap:6px}
+.home-module-editor-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:4px 8px;border:1px solid var(--border);border-radius:12px;background:var(--bg);min-width:0}
+.home-module-editor-row>span{font-size:13px;line-height:1.3;overflow-wrap:anywhere;font-weight:550}
+.home-reorder-controls{display:flex;align-items:center;justify-content:center;gap:3px;min-width:0}
+body .finance-app .im-stage .home-reorder-controls button,
+body .finance-app .im-stage .home-module-toggle{min-width:40px;min-height:40px;padding:0 6px;border-radius:9px;color:var(--green);border:1px solid transparent;background:var(--soft);font-size:12px;gap:5px}
+body .finance-app .im-stage .home-reorder-controls button:disabled{opacity:.35;cursor:default}
+body .finance-app .im-stage .home-reorder-controls button:enabled:hover{border-color:var(--green)}
+body .finance-app .im-stage .home-reorder-grip{cursor:grab;touch-action:none;color:var(--muted);background:none}
+body .finance-app .im-stage .home-reorder-grip:active{cursor:grabbing;transform:none}
+body .finance-app .im-stage .home-module-toggle[aria-pressed=false]{color:var(--muted)}
+body .finance-app .home-pot-tile{min-width:0;padding:0;border:1px solid transparent;border-radius:12px;display:flex;flex-direction:column;align-items:stretch}
+body .finance-app .home-pots[data-editing=true] .home-pot-tile{border-color:var(--border);background:var(--surface);padding:4px}
+body .finance-app .home-pots[data-editing=true] .home-pot-tile .pot-shortcut:disabled{opacity:1;cursor:default;pointer-events:none}
+body .finance-app .home-pots .home-pot-tile .pot-shortcut{width:100%;flex:1}
+body .finance-app .home-pots[data-editing=true] .home-reorder-controls{margin-top:4px}
+body .finance-app :is(.home-pot-tile,.home-module-editor-row)[data-drop-preview=true]{border-color:var(--green);outline:2px solid var(--green);outline-offset:-2px;background:color-mix(in srgb,var(--green) 10%,var(--surface))}
+body .finance-app .home-month-summary{border-block:1px solid var(--border);padding:18px 0 14px}
+body .finance-app .home-month-summary h2{font:490 clamp(21px,2vw,29px)/1.1 Source,Georgia,serif;margin:0 0 14px;letter-spacing:-.04em}
+body .finance-app .home-month-summary .im-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+body .finance-app .home-month-summary .im-stats button{min-width:0;display:grid;justify-items:start;text-align:left;align-content:start;gap:7px;background:none;border:none;color:var(--text);container-type:inline-size;padding:6px 2px;min-height:54px}
+body .finance-app .home-month-summary .im-stats b{font:560 clamp(17px,8.5cqi,31px)/1.1 Manrope,sans-serif;letter-spacing:-.045em;overflow-wrap:anywhere;max-width:100%}
+body .finance-app .home-month-summary .im-stats span{font-size:12px;color:var(--muted);line-height:1.4;overflow-wrap:anywhere}
+body .finance-app .home-month-summary .im-patrimony{display:flex;align-items:center;gap:5px}
+body .finance-app .home-month-summary .im-patrimony img{display:block;width:17px;height:17px;position:static;object-fit:contain;transform:none}
+body .finance-app .home-calendar-module{min-width:0;box-sizing:border-box}
+body .finance-app .home-calendar-module .planning-calendar{width:100%;box-sizing:border-box}
+.finance-calendar-legend{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px 16px;margin:4px 0 12px;color:var(--muted);font-size:11px}
+.finance-calendar-legend>span{display:flex;align-items:center;gap:5px}
+.finance-calendar-legend i,.finance-day-marks i{display:block;width:6px;height:6px;border-radius:50%;background:var(--calendar-mark)}
+.finance-app [data-mark=paid]{--calendar-mark:var(--appearance-positive,#38845f)}
+.finance-app [data-mark=pending]{--calendar-mark:#ba862b}
+.finance-app.dark [data-mark=pending]{--calendar-mark:#f4bf57}
+.finance-app [data-mark=scheduled]{--calendar-mark:#486eb6}
+.finance-app.dark [data-mark=scheduled]{--calendar-mark:#89a9ed}
+.finance-app [data-mark=late]{--calendar-mark:var(--appearance-danger,#b83a3a)}
+.finance-app.dark [data-mark=late]{--calendar-mark:#ff7771}
+.finance-calendar-detail-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+body .finance-app .home-calendar-module .bill-days button{background:transparent;border:1px solid var(--border);min-width:0;min-height:47px;position:relative;margin:2px;padding:2px;gap:2px}
+body .finance-app .home-calendar-module .bill-days button[data-has-items=true]{background:color-mix(in srgb,var(--green) 10%,var(--surface));font-weight:650}
+body .finance-app .home-calendar-module .bill-days button[aria-pressed=true]{border-color:var(--green);background:color-mix(in srgb,var(--green) 22%,var(--surface));outline:1px solid var(--green)}
+body .finance-app .home-calendar-module .bill-days button[aria-current=date]:not([aria-pressed=true]){border-color:var(--green)}
+body .finance-app .home-calendar-module .bill-days button>span:first-child{font-size:13px}
+.finance-day-marks{display:flex;min-height:5px;gap:3px;justify-content:center}
+body .finance-app .home-calendar-module .finance-day-marks i{width:5px;height:5px;background:var(--calendar-mark)}
+.finance-calendar-detail{min-width:0;display:grid;gap:12px;border:1px solid var(--border);background:var(--bg);padding:14px;border-radius:13px}
+.finance-calendar-detail-title{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px}
+.finance-calendar-detail-title small,.finance-calendar-projection>div:first-child small{font:650 10px/1.4 Manrope,sans-serif;color:var(--muted);letter-spacing:.09em}
+.finance-calendar-detail-title h3,.finance-calendar-projection h3{font-size:16px;margin:3px 0;font-weight:640}
+.finance-calendar-detail-title>span{color:var(--muted);font-size:12px}
+.finance-calendar-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+body .finance-app .finance-calendar-actions button{min-height:44px;min-width:0;font-size:13px;padding:8px 5px}
+.finance-calendar-empty{font-size:13px;line-height:1.4;color:var(--muted);margin:0;padding:9px 0}
+.finance-calendar-items{display:grid;gap:3px}
+body .finance-app .finance-calendar-item{border:0;border-top:1px solid var(--border);padding:10px 0;display:grid;grid-template-columns:30px minmax(0,1fr) minmax(0,auto) auto;gap:8px;align-items:center;text-align:left;background:none;color:var(--text);min-height:54px;min-width:0}
+.finance-calendar-item-icon{display:grid;place-items:center;width:30px;height:30px;color:var(--calendar-mark);border-radius:10px;background:var(--soft)}
+.finance-calendar-item span{min-width:0;overflow-wrap:anywhere}
+.finance-calendar-item strong{font-size:13px;display:block;line-height:1.35}
+.finance-calendar-item small{display:block;font-size:11px;color:var(--muted);line-height:1.35}
+.finance-calendar-item-value{text-align:right;font-size:13px;font-weight:640}
+.finance-calendar-projection{display:grid;grid-template-columns:minmax(0,.72fr) minmax(0,1fr);gap:16px;border:1px solid var(--border);border-radius:14px;background:color-mix(in srgb,var(--green) 5%,var(--surface));padding:15px;margin:16px 0 8px}
+.finance-calendar-projection>div{min-width:0}
+.finance-calendar-projection>div:first-child>strong{display:block;font:630 clamp(22px,3.1vw,35px)/1.25 Manrope,sans-serif;letter-spacing:-.04em;color:var(--green);margin:9px 0 0;overflow-wrap:anywhere}
+.finance-calendar-projection>div:first-child>strong[data-negative=true]{color:var(--appearance-danger,#b83a3a)}
+.finance-projection-breakdown{display:grid;gap:7px}
+.finance-projection-breakdown>span{display:flex;align-items:center;gap:6px;justify-content:space-between;font-size:12px;color:var(--muted);min-width:0}
+.finance-projection-breakdown>span b{color:var(--text);white-space:nowrap;margin-left:auto;font-weight:620}
+.finance-projection-breakdown>p{margin:1px 0 0;font-size:11px;color:var(--muted);line-height:1.45}
+@media(max-width:940px){.finance-calendar-detail-grid{grid-template-columns:1fr}.finance-calendar-projection{grid-template-columns:1fr;gap:10px}.finance-calendar-detail{padding:12px}}
+@media(max-width:720px){
+ body .finance-app .im-stage .home-customize-toolbar button{min-height:42px}
+ body .finance-app .im-stage .home-customize-title{flex-basis:100%;justify-content:start}
+ .home-module-editor-row{padding:5px;gap:6px}
+ .home-module-editor-row>span{font-size:12px}
+ body .finance-app .im-stage .home-reorder-controls button{min-width:36px;min-height:42px;padding:0 3px}
+ body .finance-app .im-stage .home-module-toggle{min-width:42px;min-height:42px;padding:0 5px}
+ body .finance-app .im-stage .home-module-toggle span{display:none}
+ body .finance-app .home-month-summary .im-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body .finance-app .home-month-summary .im-stats b{font-size:clamp(17px,12cqi,28px)}
+ body .finance-app .home-calendar-module .bill-days button{min-height:44px}
+ .finance-calendar-detail-grid{gap:12px}
+ .finance-calendar-legend{gap:6px 9px;font-size:10px}
+ .finance-calendar-detail-title h3{font-size:15px}
+ .finance-calendar-projection{padding:12px}
+}
+@media(max-width:359px){
+ body .finance-app .im-stage .home-reorder-controls button{min-width:31px}
+ .home-module-editor-row .home-reorder-controls{gap:2px}
+ .finance-calendar-item{gap:5px}
+ .finance-projection-breakdown>span{font-size:11px}
+}
+@media(prefers-reduced-motion:no-preference){
+ body .finance-app .im-stage .home-customize-toolbar button,body .finance-app .im-stage .home-module-toggle,body .finance-app .im-stage .home-reorder-controls button,.finance-calendar-item{
+  transition:background-color .16s,border-color .16s,color .16s,transform .15s;
+ }
+ body .finance-app .im-stage .home-customize-toolbar button:enabled:active,body .finance-app .finance-calendar-item:enabled:active{transform:scale(.985)}
+}
+body .finance-app .home-calendar-module .planning-calendar:has([aria-expanded=true]){border-color:color-mix(in srgb,var(--green) 36%,var(--border))}

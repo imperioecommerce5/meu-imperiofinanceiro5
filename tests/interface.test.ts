@@ -524,15 +524,15 @@ test("agenda do Dashboard permite escolher entre duas contas do dia e confirmar 
   ];
   const dom = await openApp("esposa", f);
   try {
-    click(dom, "Calendário de contas");
+    click(dom, "Calendário financeiro");
     await sleep();
     const d = dom.window.document;
     const day = d.querySelector<HTMLButtonElement>('.bill-days button[aria-current="date"]')!;
-    assert.match(day.getAttribute("aria-label")!, /2 conta/);
+    assert.match(day.getAttribute("aria-label")!, /3 movimentação/);
     day.click();
     await sleep();
     assert.equal(d.querySelector('[role="dialog"]'), null);
-    const choices = d.querySelectorAll<HTMLButtonElement>('[aria-label="Contas do dia"] button');
+    const choices = [...d.querySelectorAll<HTMLButtonElement>('.finance-calendar-items button')].filter(b=>b.textContent?.includes("Pagar hoje"));
     assert.equal(choices.length, 2);
     choices[0].click();
     await sleep();
@@ -542,7 +542,9 @@ test("agenda do Dashboard permite escolher entre duas contas do dia e confirmar 
     const saved = JSON.parse(dom.window.localStorage.getItem("imperio_demo")!);
     assert.equal(saved.entries.find((e: any) => e.id === "0").dueDate, date);
     assert.equal(saved.entries.find((e: any) => e.id === "1").status, "pending");
-    assert.match(day.getAttribute("aria-label")!, /1 conta/);
+    assert.match(day.getAttribute("aria-label")!, /3 movimentação/);
+    assert.match(d.querySelector(".finance-calendar-items")!.textContent!, /Energia.*Pago/);
+    assert.equal([...d.querySelectorAll(".finance-calendar-item")].filter(b=>b.textContent?.includes("Pagar hoje")).length,1);
     assert.ok(d.querySelector('[aria-label="Avisos de contas (1)"]'));
   } finally {
     dom.window.close();
@@ -639,8 +641,8 @@ test("IMP-Finance: filtros avançados ficam recolhidos e não escondem as movime
   const dom = await openApp();
   try {
     const doc=dom.window.document;
-    assert.ok(doc.querySelector(".im-finance .im-stats"));
-    assert.match(doc.querySelector(".im-finance .im-stats")!.textContent || "",/Entradas do mês.*Saídas do mês/);
+    assert.ok(doc.querySelector(".home-month-summary .im-stats"));
+    assert.match(doc.querySelector(".home-month-summary .im-stats")!.textContent || "",/Entradas do mês.*Saídas do mês/);
     assert.equal(doc.querySelector(".finance-app")?.getAttribute("data-appearance"),"original-dark");
     click(dom,"Extrato");await sleep();
     const filters=doc.querySelector<HTMLElement>("#imp-ledger-filter-fields")!;
@@ -685,4 +687,32 @@ test("UX: falha simulada de gravação não altera saldo e preserva rascunho",as
    await sleep();await sleep();
    assert.equal(JSON.parse(dom.window.localStorage.getItem("imperio_demo")!).entries.filter((e:any)=>e.description==="Rascunho falha").length,1);
  }finally{dom.window.close()}
+});
+
+test("início personalizado é apresentação local, pode ocultar e mover módulos e potes sem movimentar dinheiro", async ()=>{
+  const { empty,entry,today }=await import("../src/finance/model");
+  const {layoutKey}=await import("../src/finance/homeLayout");
+  const f=empty();f.configured=true;f.entries=[entry({id:"balance",kind:"income",description:"Saldo inicial",date:today(),cents:100000},f.pots)];
+  const dom=await openApp("voce",f),d=dom.window.document;
+  try{
+    const before=dom.window.localStorage.getItem("imperio_demo"),key=layoutKey("voce",true);
+    const ids=()=>[...d.querySelectorAll<HTMLElement>(".home-pot-tile")].map(el=>el.dataset.reorderId);
+    const original=ids();
+    click(dom,"Personalizar");await sleep();
+    const toggle=d.querySelector<HTMLButtonElement>('[aria-label="Exibir Calendário financeiro"]')!;
+    toggle.click();await sleep();
+    assert.equal(d.querySelector('[data-home-module="calendar"]'),null);
+    const move=d.querySelector<HTMLButtonElement>('[data-reorder-group="pots"] button[aria-label^="Mover"][aria-label$="para frente"]')!;
+    move.click();await sleep();
+    assert.deepEqual(ids().slice(0,2),[original[1],original[0]]);
+    click(dom,"Concluir");await sleep();
+    assert.equal(JSON.parse(dom.window.localStorage.getItem(key)!).hidden[0],"calendar");
+    assert.equal(d.querySelector(".im-cash")!==null,true);
+    assert.equal(d.querySelector(".home-v52-payments")!==null,true);
+    assert.equal(dom.window.localStorage.getItem("imperio_demo"),before);
+    click(dom,"Personalizar");await sleep();click(dom,"Restaurar padrão");await sleep();click(dom,"Concluir");await sleep();
+    assert.deepEqual(ids(),original);assert.ok(d.querySelector('[data-home-module="calendar"]'));
+    assert.deepEqual(JSON.parse(dom.window.localStorage.getItem(key)!).hidden,[]);
+    assert.equal(dom.window.localStorage.getItem("imperio_demo"),before);
+  }finally{dom.window.close()}
 });

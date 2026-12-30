@@ -7,6 +7,9 @@ import { initialProduction } from "../finance/production";
 import { applyProduction, productionPots, isProductionEntry } from "../finance/productionIntegration";
 import { Fragment, type CSSProperties } from "react";
 import { BillCalendar } from "../finance/BillCalendar";
+import { HomeLayoutEditor, ReorderControls } from "../finance/HomeLayoutEditor";
+import { arrangePots, defaultHomeLayout, layoutKey, moveItem, readHomeLayout, type HomeLayout } from "../finance/homeLayout";
+import "../finance/home-customize.css";
 import { familyPlanning, recordBillPayment, alertStage, dueLabel } from "../finance/planning";
 import { FamilyProfile } from "../finance/FamilyProfile";
 import { familyEvolution } from "../finance/evolution";
@@ -112,6 +115,7 @@ type Modal =
       existing?: Entry;
       presetPot?: string;
       presetDest?: string;
+      presetDate?: string;
     }
   | { type: "pot"; existing?: Pot }
   | { type: "bill"; existing?: Recurrence }
@@ -323,6 +327,20 @@ export default function FinanceCenterView({
     [hidden, setHidden] = useState(false),
     [surplusDismissed, setSurplusDismissed] = useState(false);
   const [appearance, setAppearance] = useState<AppearanceId>(() => readAppearance(storage, actor));
+  const homeLayoutKey=layoutKey(actor,demo);
+  const [homeLayout,setHomeLayout]=useState<HomeLayout>(()=>readHomeLayout(storage.getItem(homeLayoutKey)));
+  const [homeDraft,setHomeDraft]=useState<HomeLayout|null>(null);
+  const [layoutNotice,setLayoutNotice]=useState("");
+  const visibleLayout=homeDraft??homeLayout;
+  useEffect(()=>{if(!layoutNotice)return;const clear=window.setTimeout(()=>setLayoutNotice(""),5000);return ()=>window.clearTimeout(clear)},[layoutNotice]);
+  function startHomeLayout(){setLayoutNotice("");setHomeDraft({...homeLayout});}
+  function finishHomeLayout(){
+    if(!homeDraft)return;
+    const saved=storage.setItem(homeLayoutKey,JSON.stringify(homeDraft));
+    setHomeLayout(homeDraft);setHomeDraft(null);
+    setLayoutNotice(saved?"Início personalizado neste dispositivo.":"Preferência aplicada nesta sessão, mas o armazenamento local está indisponível.");
+  }
+
   const activeAppearance = getAppearance(appearance)!;
   const dark = activeAppearance.dark;
   function chooseAppearance(id: AppearanceId) {
@@ -576,6 +594,9 @@ export default function FinanceCenterView({
     return <FinanceOpening actor={actor} error={error} retry={retry} onBack={onLogout}/>;
   const unallocated = Math.max(0, b.buckets.free || 0);
   const pots = f.pots.filter((p) => p.active);
+  const displayedHomePots=arrangePots(pots,visibleLayout.pots);
+  const homePotIds=displayedHomePots.map(p=>p.id);
+  function moveHomePot(id:string,target:string){setHomeDraft(d=>d?{...d,pots:moveItem(homePotIds,id,target)}:null);}
   const currentSpent = new Map<string,number>();
   const cutoff=today();
   for (const e of f.entries) {
@@ -1037,7 +1058,8 @@ export default function FinanceCenterView({
                   <small>{pending.length} {pending.length===1?"pendente":"pendentes"}{firstAlert?" · "+dueLabel(firstAlert.date,asOf):""}</small>
                 </button>
               </div>
-              <section className="home-pots" aria-labelledby="pots-heading">
+              <HomeLayoutEditor draft={homeDraft} onBegin={startHomeLayout} onChange={setHomeDraft} onRestore={()=>setHomeDraft(defaultHomeLayout())} onDone={finishHomeLayout} onCancel={()=>{setHomeDraft(null);setLayoutNotice("")}} notice={layoutNotice}/>
+              <section className="home-pots" aria-labelledby="pots-heading" data-editing={!!homeDraft}>
                 <div className="pots-heading">
                   <h2 id="pots-heading">Meus potes</h2>
                   <div style={{display:"flex",gap:12}}>
@@ -1045,14 +1067,14 @@ export default function FinanceCenterView({
                   <button type="button" onClick={() => setView("pots")}>Ver todos <ArrowUpRight size={16}/></button></div>
                 </div>
                 <div className="pot-shortcuts">
-                  {pots.map(p => {
+                  {displayedHomePots.map(p => {
                     const amount=b.buckets[p.id]||0;
                     const target=p.reserve ? f.goals.find(g=>g.pot===p.id)?.target : amount+spentOnPot(p);
                     const pct=target && target>0 ? Math.round(Math.min(100,Math.max(0,amount/target*100))) : null;
                     const tone=potTone(!!p.reserve,pct);
                     const label=pct===null ? (p.reserve?"Reserva":"Sem saldo") : pct+"%";
-                    return <button key={p.id} type="button" className="pot-shortcut"
-                      onClick={() => setPotDetail(p.id)}
+                    return <div key={p.id} className="home-pot-tile" data-reorder-group="pots" data-reorder-id={p.id}><button type="button" className="pot-shortcut"
+                      disabled={!!homeDraft} onClick={() => setPotDetail(p.id)}
                       aria-label={[p.name,label,p.reserve?"reserva protegida":"disponível",cash(amount)].join(", ")}
                       style={{"--pot-ink":tone} as CSSProperties}>
                       <span className="pot-stamp" aria-hidden="true">
@@ -1068,21 +1090,15 @@ export default function FinanceCenterView({
                         <AnimatedMoney cents={amount} hidden={hidden} tag="b"/>
                         <small>{target && target>0 ? "de "+cash(target) : p.reserve ? "Protegido" : "Sem movimentação"}</small>
                       </span>
-                    </button>;
+                    </button>{homeDraft&&<ReorderControls group="pots" id={p.id} label={p.name} items={homePotIds} onMove={moveHomePot}/>}</div>;
                   })}
-                  <button type="button" className="pot-shortcut pot-create" disabled={saving}
+                  <button type="button" className="pot-shortcut pot-create" disabled={saving||!!homeDraft}
                     onClick={() => open({type:"pot"})}>
                     <span className="pot-stamp"><Plus size={19}/></span>
                     Novo pote
                   </button>
                 </div>
               </section>
-              <div className="im-stats">
-                <button onClick={()=>setView("ledger")}><AnimatedMoney cents={homeIncome} hidden={hidden} tag="b"/><span>Entradas do mês</span></button>
-                <button onClick={()=>setView("ledger")}><AnimatedMoney cents={homeExpense} hidden={hidden} tag="b"/><span>Saídas do mês</span></button>
-                {(["nosso_patrimonio","patrimonio_manuela"] as const).map(id=>
-                 <button key={id} data-patrimony={id} onClick={()=>setPatrimonyDetail(id)}><AnimatedMoney cents={Math.max(0,b.buckets[id]||0)} hidden={hidden} tag="b"/><span className="im-patrimony"><span aria-hidden="true"><PotSymbol symbol={id === "patrimonio_manuela" ? "baby" : "pig"} /></span>{id==="nosso_patrimonio"?"Patrimônio familiar":"Patrimônio Manuela"}</span></button>)}
-              </div>
             </section>
             {plan.margin < 0 && pending.length > 0 && (
                 <div className="notice danger">
@@ -1090,7 +1106,7 @@ export default function FinanceCenterView({
                   Revise os compromissos antes de gastar.
                 </div>
               )}
-              <BillCalendar f={f} asOf={asOf} cash={cash} onChoose={pay} />
+
               {b.buckets.free < 0 && (
                 <div className="notice danger">
                   O saldo sem distribuição está em {cash(b.buckets.free)}.
@@ -1134,8 +1150,22 @@ export default function FinanceCenterView({
                   )}
                 </div>
               </section>
-              {unallocated > 0 && !surplusDismissed && (
-                <details className="surplus-card imp-surplus">
+              {visibleLayout.order.filter(id=>!visibleLayout.hidden.includes(id)).map(id=><Fragment key={id}>
+                {id==="calendar"&&<div className="home-calendar-module" data-home-module="calendar"><BillCalendar f={f} asOf={asOf} cash={cash} onChoose={pay}
+                  disabled={saving||!f.configured}
+                  projectionAvailable={demo||status==="Salvo"}
+                  onView={e=>{resetLedgerFilters();setMonth(e.date.slice(0,7));setSearch(e.description);setLedgerTerm(e.description);setExpandedEntryId(e.id);setFocusEntry(e.id);setView("ledger");}}
+                  onAdd={(date,kind)=>open({type:"entry",kind,presetDate:date,incomeMode:kind==="income"?"distributed":undefined})}/></div>}
+                {id==="summary"&&(
+              <section className="home-month-summary" aria-label="Resumo do mês e patrimônio" data-home-module="summary"><h2>Resumo do mês</h2><div className="im-stats">
+                <button onClick={()=>setView("ledger")}><AnimatedMoney cents={homeIncome} hidden={hidden} tag="b"/><span>Entradas do mês</span></button>
+                <button onClick={()=>setView("ledger")}><AnimatedMoney cents={homeExpense} hidden={hidden} tag="b"/><span>Saídas do mês</span></button>
+                {(["nosso_patrimonio","patrimonio_manuela"] as const).map(id=>
+                 <button key={id} data-patrimony={id} onClick={()=>setPatrimonyDetail(id)}><AnimatedMoney cents={Math.max(0,b.buckets[id]||0)} hidden={hidden} tag="b"/><span className="im-patrimony"><span aria-hidden="true"><PotSymbol symbol={id === "patrimonio_manuela" ? "baby" : "pig"} /></span>{id==="nosso_patrimonio"?"Patrimônio familiar":"Patrimônio Manuela"}</span></button>)}
+              </div></section>
+                )}
+              {id==="surplus" && unallocated > 0 && !surplusDismissed && (
+                <details className="surplus-card imp-surplus" data-home-module="surplus">
                   <summary><span>Saldo sem distribuição</span><strong>{cash(unallocated)}</strong><ChevronRight size={16}/></summary>
                   <div className="surplus-copy">
                     <span className="surplus-icon">
@@ -1211,11 +1241,14 @@ export default function FinanceCenterView({
                   </div>
                 </details>
               )}
-              <button type="button" className="home-v52-profile-link" onClick={() => setView("profile")}>
+                {id==="evolution"&&(
+              <button type="button" className="home-v52-profile-link" data-home-module="evolution" onClick={() => setView("profile")}>
                 <span className="home-v52-profile-icon"><Crown size={19} strokeWidth={1.7} /></span>
                 <span><strong>Evolução da família</strong><small>Acompanhar conquistas e progresso no Perfil</small></span>
                 <ChevronRight size={17} aria-hidden="true" />
               </button>
+                )}
+              </Fragment>)}
             </div>
           )}
           {view === "ledger" && (
@@ -2777,7 +2810,7 @@ function FinanceModal({
             : "",
   );
   const [date, setDate] = useState(
-    old?.date || r?.start || g?.deadline || today(),
+    old?.date || r?.start || g?.deadline || (modal.type==="entry"?modal.presetDate:undefined) || today(),
   );
   const [pot, setPot] = useState(
       old?.pot ||
