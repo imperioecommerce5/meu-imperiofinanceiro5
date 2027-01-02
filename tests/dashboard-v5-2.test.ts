@@ -51,7 +51,7 @@ test("V5.2: extrato tem filtros, agrupamento diário e detalhes expandidos", () 
 test("V5.2: mudanças são de UI e mantêm os ícones 3D anteriores", () => {
   assert.match(view, /<PotSymbol symbol="market" \/>/);
   assert.match(view, /<PotSymbol symbol=\{id === "patrimonio_manuela" \? "baby" : "pig"\} \/>/);
-  assert.match(view, /className="pot-grid"/);
+  assert.match(view, /<PotTile pot=\{p\}/);
   assert.match(css, /\.ledger-v52-amount\.transfer/);
 });
 

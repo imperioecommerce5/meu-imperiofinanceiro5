@@ -345,7 +345,7 @@ test("interface: porcentagem arrastável respeita orçamento e potes possuem sí
   try {
     click(dom, "Potes");
     await sleep();
-    assert.ok(dom.window.document.querySelectorAll(".pot-card img.pot-symbol-3d").length >= 5);
+    assert.ok(dom.window.document.querySelectorAll(".home-pots img.pot-symbol-3d").length >= 5);
     (
       dom.window.document.querySelector(
         '[aria-label="Editar Supermercado"]',

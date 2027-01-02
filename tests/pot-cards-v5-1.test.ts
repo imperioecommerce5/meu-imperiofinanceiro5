@@ -1,29 +1,17 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import fs from "node:fs";
-import path from "node:path";
 
-const root = process.cwd();
-const view = fs.readFileSync(path.join(root, "src/components/FinanceCenterView.tsx"), "utf8");
-const refinements = fs.readFileSync(path.join(root, "src/finance/refinements.css"), "utf8");
-const card = view.slice(view.indexOf("function PotCard({"), view.indexOf("function MarketplaceDialog({"));
+const view = fs.readFileSync("src/components/FinanceCenterView.tsx", "utf8");
+const tile = view.slice(view.indexOf("function PotTile({"), view.indexOf("function MarketplaceDialog({"));
 
-test("V5.1: os potes mantêm arco circular e ícones 3D", () => {
-  assert.match(card, /pot-ring-continuous/);
-  assert.match(card, /<PotSymbol symbol={potSymbol\(p\)} \/>/);
-  assert.match(refinements, /\.pot-card\.pot-card-refined/);
+test("potes do início e da aba usam o mesmo componente", () => {
+  assert.equal(view.match(/<PotTile /g)?.length, 2);
+  assert.match(tile, /<PotSymbol symbol=\{potSymbol\(p\)\} \/>/);
+  assert.match(tile, /shortcut-ring/);
 });
 
-test("V5.1: legendas não voltam ao topo e rodapé informa progresso real", () => {
-  assert.doesNotMatch(card, /<header>/);
-  assert.doesNotMatch(card, /Saldo acumulativo/);
-  assert.match(card, /Reserva protegida/);
-  assert.match(card, /Math\.round\(used\).*% utilizado/);
-  assert.match(card, /Limite atingido/);
-});
-
-test("V5.1: reservas sem meta não recebem porcentagem inventada", () => {
-  assert.match(card, /goalProgress \?\? 0/);
-  assert.match(card, /goalTarget && goalTarget > 0/);
-  assert.match(card, /p\.reserve \? "protected"/);
+test("reservas sem meta não recebem porcentagem inventada", () => {
+  assert.match(tile, /p\.reserve \? goalTarget/);
+  assert.match(tile, /pct \?\? 0/);
 });
